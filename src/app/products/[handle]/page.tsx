@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ProductDetailClient } from "@/components/storefront/ProductDetailClient";
 import { getProductByHandle } from "@/lib/shopify/catalog";
 import { isShopifyConfigured } from "@/lib/shopify/config";
+import { getPreviewProductByHandle } from "@/lib/shopify/preview";
 
 export const revalidate = 60;
 
@@ -40,6 +41,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const configured = isShopifyConfigured();
 
   if (!configured) {
+    const previewProduct = getPreviewProductByHandle(handle);
+    if (previewProduct) {
+      return <ProductDetailClient product={previewProduct} />;
+    }
     return (
       <main className="section-wrap">
         <div className="empty-state">

@@ -1,8 +1,8 @@
-# AGENTS.md — Jallymins
+# AGENTS.md — Jellymin
 
 ## 1. Project Overview
 
-Jsllymins is a custom headless Shopify e-commerce website for an existing client with 4,000+ products.
+Jellymin is a custom headless Shopify e-commerce website for an existing client with 4,000+ products.
 
 The objective is to build a premium, modern, highly interactive and production-ready storefront while retaining the client's existing Shopify store, VasyERP inventory system and other business software.
 

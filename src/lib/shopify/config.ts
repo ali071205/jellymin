@@ -7,7 +7,7 @@ export const shopifyConfig = {
   customerAccountUrl:
     process.env.NEXT_PUBLIC_SHOPIFY_CUSTOMER_ACCOUNT_URL?.trim() ?? "",
   siteUrl:
-    process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://jsllymins.vercel.app",
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://jellymin.vercel.app",
 };
 
 export function isShopifyConfigured(): boolean {

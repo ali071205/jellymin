@@ -61,7 +61,7 @@ const StorefrontCartContext =
   createContext<StorefrontCartState>(EMPTY_CART_STATE);
 const UIOverlayContext = createContext<UIOverlayContextValue | null>(null);
 
-const WISHLIST_STORAGE_KEY = "jsllymins_wishlist_v1";
+const WISHLIST_STORAGE_KEY = "jellymin_wishlist_v1";
 const EMPTY_WISHLIST: Product[] = [];
 const wishlistListeners = new Set<() => void>();
 let cachedWishlistRaw: string | null = null;

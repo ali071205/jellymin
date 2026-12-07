@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Loader2, Store } from "lucide-react";
+import { Eye, Loader2, Store } from "lucide-react";
 import {
   fetchMoreCollectionProductsAction,
   fetchMoreProductsAction,
 } from "@/app/actions/shopify";
+import { PREVIEW_PRODUCTS } from "@/lib/shopify/preview";
 import { ProductCard } from "./ProductCard";
 import type {
   CollectionSortKey,
@@ -37,6 +38,7 @@ export function ProductGridClient({
 }: ProductGridClientProps) {
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [pageInfo, setPageInfo] = useState<PageInfo>(initialPageInfo);
+  const [showPreview, setShowPreview] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const handleLoadMore = () => {
@@ -68,7 +70,7 @@ export function ProductGridClient({
     });
   };
 
-  if (!isConfigured) {
+  if (!isConfigured && !showPreview) {
     return (
       <div className="empty-state" data-testid="shopify-setup-banner">
         <Store size={36} style={{ margin: "0 auto 10px" }} />
@@ -79,11 +81,22 @@ export function ProductGridClient({
           <code>NEXT_PUBLIC_SHOPIFY_STOREFRONT_API_TOKEN</code> to load your
           live Shopify catalog &amp; VasyERP inventory.
         </p>
+        <button
+          type="button"
+          className="primary-button"
+          style={{ width: "auto", margin: "0 auto" }}
+          onClick={() => setShowPreview(true)}
+        >
+          <Eye size={15} /> Preview Inner UI (Sample Layout)
+        </button>
       </div>
     );
   }
 
-  if (products.length === 0) {
+  const displayedProducts =
+    !isConfigured && showPreview ? PREVIEW_PRODUCTS : products;
+
+  if (displayedProducts.length === 0) {
     return (
       <div className="empty-state">
         <h3>No matches found</h3>
@@ -94,8 +107,16 @@ export function ProductGridClient({
 
   return (
     <div>
+      {!isConfigured && showPreview && (
+        <div className="active-filter-row" style={{ marginBottom: 16 }}>
+          <span>UI Preview Mode (Sample Layout — Not Live Inventory)</span>
+          <button type="button" onClick={() => setShowPreview(false)}>
+            Hide Preview
+          </button>
+        </div>
+      )}
       <div className="product-grid" data-testid="product-grid">
-        {products.map((product) => (
+        {displayedProducts.map((product) => (
           <ProductCard key={product.id} product={product} />
         ))}
       </div>
