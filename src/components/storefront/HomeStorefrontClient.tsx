@@ -76,18 +76,33 @@ export function HomeStorefrontClient({
   const [category, setCategory] = useState("All");
   const [ageGroup, setAgeGroup] = useState("All");
   const [sort, setSort] = useState<"featured" | "low" | "high">("featured");
-  const [sortOpen, setSortOpen] = useState(false);
-  const sortRef = useRef<HTMLDivElement | null>(null);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const filterRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const handleOutside = (event: MouseEvent) => {
-      if (sortRef.current && !sortRef.current.contains(event.target as Node)) {
-        setSortOpen(false);
+      if (
+        filterRef.current &&
+        !filterRef.current.contains(event.target as Node)
+      ) {
+        setFilterOpen(false);
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setFilterOpen(false);
       }
     };
     document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
   }, []);
+
+  const activeFilterCount =
+    (ageGroup !== "All" ? 1 : 0) + (sort !== "featured" ? 1 : 0);
 
   const jumpToProducts = () => {
     window.requestAnimationFrame(() => {
@@ -176,32 +191,6 @@ export function HomeStorefrontClient({
         </div>
       </section>
 
-      <section className="section-wrap age-section" id="ages">
-        <div className="section-heading">
-          <h2>Shop by Age</h2>
-          <span>Tailored fits</span>
-        </div>
-        <div className="age-grid">
-          {AGE_GROUPS.map((group) => {
-            const active = ageGroup === group.id;
-            return (
-              <button
-                type="button"
-                key={group.id}
-                className={active ? "age-card active" : "age-card"}
-                onClick={() => {
-                  setAgeGroup(active ? "All" : group.id);
-                  jumpToProducts();
-                }}
-              >
-                <strong>{group.label}</strong>
-                <span>{group.subtitle}</span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
       <section className="section-wrap product-section" id="products">
         <div className="section-heading">
           <h2>
@@ -230,30 +219,161 @@ export function HomeStorefrontClient({
         </div>
 
         <div className="product-toolbar">
-          <div
-            className="gender-segmented"
-            role="group"
-            aria-label="Gender filter"
-          >
-            {(
-              [
-                { id: "all", label: "All" },
-                { id: "boys", label: "Boys" },
-                { id: "girls", label: "Girls" },
-              ] as const
-            ).map((item) => (
+          <div className="product-toolbar-top" id="ages">
+            <div
+              className="gender-segmented"
+              role="group"
+              aria-label="Gender filter"
+            >
+              {(
+                [
+                  { id: "all", label: "All" },
+                  { id: "boys", label: "Boys" },
+                  { id: "girls", label: "Girls" },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={gender === item.id ? "seg-btn active" : "seg-btn"}
+                  onClick={() => {
+                    setGender(item.id);
+                    setCategory("All");
+                  }}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="sort-dropdown" ref={filterRef}>
               <button
-                key={item.id}
                 type="button"
-                className={gender === item.id ? "seg-btn active" : "seg-btn"}
-                onClick={() => {
-                  setGender(item.id);
-                  setCategory("All");
-                }}
+                className={[
+                  "sort-trigger",
+                  filterOpen ? "open" : "",
+                  activeFilterCount > 0 ? "has-active" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+                onClick={() => setFilterOpen((prev) => !prev)}
+                aria-haspopup="true"
+                aria-expanded={filterOpen}
+                aria-label="Filter by age and sort"
+                data-testid="filter-trigger"
               >
-                {item.label}
+                <SlidersHorizontal size={14} />
+                <span>Filter</span>
+                {activeFilterCount > 0 && (
+                  <span className="filter-count-badge">
+                    {activeFilterCount}
+                  </span>
+                )}
+                <ChevronDown size={14} className="sort-chevron" />
               </button>
-            ))}
+              <AnimatePresence>
+                {filterOpen && (
+                  <motion.div
+                    className="sort-menu filter-popover"
+                    role="region"
+                    aria-label="Filter and sort options"
+                    data-testid="filter-menu"
+                    initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                    transition={{ duration: 0.15 }}
+                  >
+                    <div className="filter-popover-header">
+                      <span>Age</span>
+                      {activeFilterCount > 0 && (
+                        <button
+                          type="button"
+                          className="filter-reset-btn"
+                          onClick={() => {
+                            setAgeGroup("All");
+                            setSort("featured");
+                          }}
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
+                    <div
+                      className="filter-age-grid"
+                      role="group"
+                      aria-label="Age filter"
+                    >
+                      <button
+                        type="button"
+                        aria-pressed={ageGroup === "All"}
+                        className={
+                          ageGroup === "All"
+                            ? "filter-age-chip filter-age-all active"
+                            : "filter-age-chip filter-age-all"
+                        }
+                        onClick={() => setAgeGroup("All")}
+                      >
+                        All Ages
+                      </button>
+                      {AGE_GROUPS.map((group) => {
+                        const active = ageGroup === group.id;
+                        return (
+                          <button
+                            key={group.id}
+                            type="button"
+                            aria-pressed={active}
+                            className={
+                              active
+                                ? "filter-age-chip active"
+                                : "filter-age-chip"
+                            }
+                            onClick={() =>
+                              setAgeGroup(active ? "All" : group.id)
+                            }
+                          >
+                            <strong>{group.label}</strong>
+                            <small>{group.subtitle}</small>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="filter-popover-divider" />
+
+                    <div className="filter-popover-header">
+                      <span>Sort by</span>
+                    </div>
+                    <div role="group" aria-label="Sort options">
+                      {(
+                        [
+                          { value: "featured", label: "Featured" },
+                          { value: "low", label: "Price: Low to high" },
+                          { value: "high", label: "Price: High to low" },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          aria-pressed={sort === opt.value}
+                          className={
+                            sort === opt.value
+                              ? "sort-option active"
+                              : "sort-option"
+                          }
+                          onClick={() => {
+                            setSort(opt.value);
+                            setFilterOpen(false);
+                          }}
+                        >
+                          <span>{opt.label}</span>
+                          {sort === opt.value && <CheckCircle2 size={14} />}
+                        </button>
+                      ))}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           </div>
 
           <div className="filter-list">
@@ -267,65 +387,6 @@ export function HomeStorefrontClient({
                 {item}
               </button>
             ))}
-          </div>
-
-          <div className="sort-dropdown" ref={sortRef}>
-            <button
-              type="button"
-              className={sortOpen ? "sort-trigger open" : "sort-trigger"}
-              onClick={() => setSortOpen((prev) => !prev)}
-              aria-haspopup="listbox"
-              aria-expanded={sortOpen}
-            >
-              <SlidersHorizontal size={14} />
-              <span>
-                {sort === "low"
-                  ? "Price: Low to high"
-                  : sort === "high"
-                    ? "Price: High to low"
-                    : "Featured"}
-              </span>
-              <ChevronDown size={14} className="sort-chevron" />
-            </button>
-            <AnimatePresence>
-              {sortOpen && (
-                <motion.div
-                  className="sort-menu"
-                  role="listbox"
-                  initial={{ opacity: 0, y: -6, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -6, scale: 0.98 }}
-                  transition={{ duration: 0.15 }}
-                >
-                  {(
-                    [
-                      { value: "featured", label: "Featured" },
-                      { value: "low", label: "Price: Low to high" },
-                      { value: "high", label: "Price: High to low" },
-                    ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      role="option"
-                      aria-selected={sort === opt.value}
-                      className={
-                        sort === opt.value
-                          ? "sort-option active"
-                          : "sort-option"
-                      }
-                      onClick={() => {
-                        setSort(opt.value);
-                        setSortOpen(false);
-                      }}
-                    >
-                      <span>{opt.label}</span>
-                      {sort === opt.value && <CheckCircle2 size={14} />}
-                    </button>
-                  ))}
-                </motion.div>
-              )}
-            </AnimatePresence>
           </div>
         </div>
 

@@ -22,11 +22,33 @@ test.describe("Jellymin Storefront (aakash-prompting UI)", () => {
       page.getByRole("heading", { name: /Shop by Category/i }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: /Shop by Age/i }),
-    ).toBeVisible();
-    await expect(
       page.getByRole("heading", { name: /Boys & Girls Collection/i }),
     ).toBeVisible();
+
+    const genderGroup = page.getByRole("group", { name: "Gender filter" });
+    const filterTrigger = page.getByTestId("filter-trigger");
+    await expect(genderGroup).toBeVisible();
+    await expect(filterTrigger).toBeVisible();
+
+    const [genderBox, filterBox] = await Promise.all([
+      genderGroup.boundingBox(),
+      filterTrigger.boundingBox(),
+    ]);
+    expect(genderBox).not.toBeNull();
+    expect(filterBox).not.toBeNull();
+    if (genderBox && filterBox) {
+      expect(Math.abs(genderBox.y - filterBox.y)).toBeLessThanOrEqual(8);
+      expect(genderBox.x + genderBox.width).toBeLessThan(filterBox.x);
+    }
+
+    await filterTrigger.click();
+    const filterMenu = page.getByTestId("filter-menu");
+    await expect(filterMenu).toBeVisible();
+    await filterMenu.getByRole("button", { name: /2–4 Years/i }).click();
+    await expect(page.getByText("Age: 2-4 Yrs")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(filterMenu).not.toBeVisible();
+    await page.getByRole("button", { name: /Clear age/i }).click();
 
     // Verify no horizontal overflow
     const hasOverflow = await page.evaluate(
