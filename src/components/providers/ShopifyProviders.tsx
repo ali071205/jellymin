@@ -1,5 +1,6 @@
 'use client';
 
+import {MotionConfig} from 'motion/react';
 import {
   createContext,
   useCallback,
@@ -18,9 +19,53 @@ import {
   type CartInitialData,
 } from '@/lib/cart';
 import {isShopifyConfigured} from '@/lib/shopify/config';
+import {PREVIEW_PRODUCTS} from '@/lib/shopify/preview';
 import type {Product} from '@/lib/shopify/types';
 
 type CartLineItem = CartData['lines']['nodes'][number];
+
+function buildMockCartLine(
+  merchandiseId: string,
+  quantity: number,
+): CartLineItem | null {
+  for (const product of PREVIEW_PRODUCTS) {
+    const variant = product.variants.nodes.find((v) => v.id === merchandiseId);
+    if (!variant) continue;
+    const unitAmount = Number.parseFloat(variant.price.amount || '0');
+    return {
+      id: `mock-line-${variant.id}`,
+      quantity,
+      attributes: [],
+      cost: {
+        amountPerQuantity: {
+          amount: variant.price.amount,
+          currencyCode: variant.price.currencyCode,
+        },
+        subtotalAmount: {
+          amount: String(unitAmount * quantity),
+          currencyCode: variant.price.currencyCode,
+        },
+        totalAmount: {
+          amount: String(unitAmount * quantity),
+          currencyCode: variant.price.currencyCode,
+        },
+      },
+      merchandise: {
+        id: variant.id,
+        title: variant.title,
+        selectedOptions: variant.selectedOptions,
+        image: variant.image ?? product.featuredImage,
+        product: {
+          id: product.id,
+          handle: product.handle,
+          title: product.title,
+          vendor: product.vendor,
+        },
+      },
+    } as unknown as CartLineItem;
+  }
+  return null;
+}
 
 interface StorefrontCartState {
   isConfigured: boolean;
@@ -126,6 +171,7 @@ function HydrogenCartBridge({
   const pending = useCart((state) => state.pending);
   const errors = useCart((state) => state.errors);
   const {refresh} = useCartActions();
+  const [mockLines, setMockLines] = useState<CartLineItem[]>([]);
   const [mutating, setMutating] = useState(false);
   const [mutationError, setMutationError] = useState<unknown>(undefined);
 
@@ -161,6 +207,29 @@ function HydrogenCartBridge({
 
   const linesAdd = useCallback(
     (lines: Array<{merchandiseId: string; quantity?: number}>) => {
+      if (lines.every((line) => line.merchandiseId.startsWith('preview-'))) {
+        setMockLines((prev) => {
+          const next = [...prev];
+          for (const input of lines) {
+            const qty = input.quantity ?? 1;
+            const existingIdx = next.findIndex(
+              (item) => item.merchandise?.id === input.merchandiseId,
+            );
+            if (existingIdx >= 0) {
+              const current = next[existingIdx]!;
+              const newQty = (current.quantity ?? 1) + qty;
+              const updated = buildMockCartLine(input.merchandiseId, newQty);
+              if (updated) next[existingIdx] = updated;
+            } else {
+              const created = buildMockCartLine(input.merchandiseId, qty);
+              if (created) next.push(created);
+            }
+          }
+          return next;
+        });
+        onLineAdded();
+        return;
+      }
       void postCartIntent(
         {
           intent: 'add',
@@ -172,11 +241,24 @@ function HydrogenCartBridge({
         true,
       );
     },
-    [postCartIntent],
+    [onLineAdded, postCartIntent],
   );
 
   const linesUpdate = useCallback(
     (lines: Array<{id: string; quantity: number}>) => {
+      if (lines.every((line) => line.id.startsWith('mock-line-'))) {
+        setMockLines((prev) =>
+          prev
+            .map((item) => {
+              const match = lines.find((u) => u.id === item.id);
+              if (!match) return item;
+              if (match.quantity <= 0) return null;
+              return buildMockCartLine(item.merchandise?.id ?? '', match.quantity);
+            })
+            .filter((item): item is CartLineItem => Boolean(item)),
+        );
+        return;
+      }
       void postCartIntent({intent: 'update', lines});
     },
     [postCartIntent],
@@ -184,6 +266,11 @@ function HydrogenCartBridge({
 
   const linesRemove = useCallback(
     (lineIds: string[]) => {
+      if (lineIds.every((id) => id.startsWith('mock-line-'))) {
+        const removeSet = new Set(lineIds);
+        setMockLines((prev) => prev.filter((item) => !removeSet.has(item.id ?? '')));
+        return;
+      }
       void postCartIntent({intent: 'remove', lineIds});
     },
     [postCartIntent],
@@ -193,21 +280,47 @@ function HydrogenCartBridge({
   const firstError =
     mutationError ?? errors.network[0] ?? errors.cart.userErrors[0] ?? undefined;
 
-  const value = useMemo<StorefrontCartState>(
-    () => ({
+  const usingMockLines = data.lines.nodes.length === 0 && mockLines.length > 0;
+
+  const value = useMemo<StorefrontCartState>(() => {
+    const activeLines = usingMockLines ? mockLines : data.lines.nodes;
+    const activeTotalQuantity = usingMockLines
+      ? mockLines.reduce((sum, item) => sum + (item.quantity ?? 1), 0)
+      : (data.totalQuantity ?? 0);
+    const activeSubtotal = usingMockLines
+      ? {
+          amount: String(
+            mockLines.reduce(
+              (sum, item) => sum + Number.parseFloat(item.cost?.totalAmount?.amount ?? '0'),
+              0,
+            ),
+          ),
+          currencyCode: mockLines[0]?.cost?.totalAmount?.currencyCode ?? 'INR',
+        }
+      : data.cost?.subtotalAmount;
+
+    return {
       isConfigured: true,
       status: isBusy ? 'updating' : 'idle',
-      totalQuantity: data.totalQuantity ?? 0,
-      checkoutUrl: data.checkoutUrl || undefined,
-      subtotalAmount: data.cost?.subtotalAmount,
-      lines: data.lines.nodes,
+      totalQuantity: activeTotalQuantity,
+      checkoutUrl: usingMockLines ? undefined : data.checkoutUrl || undefined,
+      subtotalAmount: activeSubtotal,
+      lines: activeLines,
       linesAdd,
       linesUpdate,
       linesRemove,
       error: firstError,
-    }),
-    [data, firstError, isBusy, linesAdd, linesRemove, linesUpdate],
-  );
+    };
+  }, [
+    data,
+    firstError,
+    isBusy,
+    linesAdd,
+    linesRemove,
+    linesUpdate,
+    mockLines,
+    usingMockLines,
+  ]);
 
   return (
     <StorefrontCartContext.Provider value={value}>
@@ -281,7 +394,11 @@ export function ShopifyProviders({
     </StorefrontCartContext.Provider>
   );
 
-  return <UIOverlayContext.Provider value={overlayValue}>{content}</UIOverlayContext.Provider>;
+  return (
+    <MotionConfig reducedMotion="user">
+      <UIOverlayContext.Provider value={overlayValue}>{content}</UIOverlayContext.Provider>
+    </MotionConfig>
+  );
 }
 
 export function useStorefrontCart(): StorefrontCartState {

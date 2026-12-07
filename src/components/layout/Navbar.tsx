@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { Heart, Search, ShoppingBag, User, X } from "lucide-react";
+import { motion } from "motion/react";
 import {
   useStorefrontCart,
   useStorefrontUI,
@@ -96,7 +97,14 @@ export function Navbar() {
           aria-label="Open wishlist"
         >
           <Heart size={20} />
-          <small>{wishlist.length}</small>
+          <motion.small
+            key={`wishlist-${wishlist.length}`}
+            initial={{ scale: 0.75 }}
+            animate={{ scale: 1 }}
+            transition={{ type: "spring", stiffness: 500, damping: 24 }}
+          >
+            {wishlist.length}
+          </motion.small>
         </button>
 
         <button
@@ -107,7 +115,14 @@ export function Navbar() {
           data-testid="open-cart-button"
         >
           <ShoppingBag size={20} />
-          <small>{totalQuantity}</small>
+          <motion.small
+            key={`bag-${totalQuantity}`}
+            initial={{ scale: 0.75 }}
+            animate={{ scale: 1 }}
+            transition={{ type: "spring", stiffness: 500, damping: 24 }}
+          >
+            {totalQuantity}
+          </motion.small>
         </button>
       </div>
     </header>

@@ -3,6 +3,12 @@ import {cacheLife, cacheTag} from 'next/cache';
 import {shopifyFetch} from './client';
 import {isShopifyConfigured} from './config';
 import {
+  getPreviewCollectionByHandle,
+  getPreviewProductByHandle,
+  isMockFallbackEnabled,
+  searchPreviewProducts,
+} from './preview';
+import {
   GET_COLLECTIONS_QUERY,
   GET_COLLECTION_PRODUCTS_QUERY,
   GET_PRODUCTS_QUERY,
@@ -54,6 +60,9 @@ export async function getProducts(
   cacheTag('products');
 
   if (!isShopifyConfigured()) {
+    if (isMockFallbackEnabled() && !params.after) {
+      return {nodes: searchPreviewProducts(params.query), pageInfo: EMPTY_PAGE_INFO};
+    }
     return {nodes: [], pageInfo: EMPTY_PAGE_INFO};
   }
 
@@ -79,6 +88,10 @@ export async function getProducts(
     variables: {first, after, query, sortKey, reverse},
   });
 
+  if (data.products.nodes.length === 0 && !after && isMockFallbackEnabled()) {
+    return {nodes: searchPreviewProducts(query), pageInfo: EMPTY_PAGE_INFO};
+  }
+
   return data.products;
 }
 
@@ -94,7 +107,9 @@ export async function getCollectionByHandle(params: {
   cacheLife('minutes');
   cacheTag('collections', `collection:${params.handle}`);
 
-  if (!isShopifyConfigured()) return null;
+  if (!isShopifyConfigured()) {
+    return isMockFallbackEnabled() ? getPreviewCollectionByHandle(params.handle) : null;
+  }
 
   const {
     handle,
@@ -120,6 +135,22 @@ export async function getCollectionByHandle(params: {
     variables: {handle, first, after, sortKey, reverse, filters},
   });
 
+  if (!data.collection && isMockFallbackEnabled()) {
+    return getPreviewCollectionByHandle(handle);
+  }
+
+  if (
+    data.collection &&
+    data.collection.products.nodes.length === 0 &&
+    !after &&
+    isMockFallbackEnabled()
+  ) {
+    return {
+      ...data.collection,
+      products: getPreviewCollectionByHandle(handle).products,
+    };
+  }
+
   return data.collection;
 }
 
@@ -128,12 +159,18 @@ export async function getProductByHandle(handle: string): Promise<Product | null
   cacheLife('minutes');
   cacheTag('products', `product:${handle}`);
 
-  if (!isShopifyConfigured()) return null;
+  if (!isShopifyConfigured()) {
+    return isMockFallbackEnabled() ? getPreviewProductByHandle(handle) : null;
+  }
 
   const data = await shopifyFetch<{product: Product | null}, {handle: string}>({
     query: GET_PRODUCT_BY_HANDLE_QUERY,
     variables: {handle},
   });
+
+  if (!data.product && isMockFallbackEnabled()) {
+    return getPreviewProductByHandle(handle);
+  }
 
   return data.product;
 }

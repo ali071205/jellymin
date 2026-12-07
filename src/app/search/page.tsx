@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Search } from "lucide-react";
+import { Suspense } from "react";
 import { ProductGridClient } from "@/components/storefront/ProductGridClient";
 import { getProducts } from "@/lib/shopify/catalog";
 import { isShopifyConfigured } from "@/lib/shopify/config";
@@ -19,7 +20,7 @@ export async function generateMetadata({
   };
 }
 
-export default async function SearchPage({ searchParams }: SearchPageProps) {
+async function SearchContent({ searchParams }: SearchPageProps) {
   const { q = "" } = await searchParams;
   const trimmed = q.trim();
   const configured = isShopifyConfigured();
@@ -76,5 +77,13 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         sortKey={trimmed ? "RELEVANCE" : "BEST_SELLING"}
       />
     </main>
+  );
+}
+
+export default function SearchPage({ searchParams }: SearchPageProps) {
+  return (
+    <Suspense fallback={<main className="section-wrap product-section">Searching…</main>}>
+      <SearchContent searchParams={searchParams} />
+    </Suspense>
   );
 }

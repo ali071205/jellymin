@@ -28,7 +28,6 @@ export const predictiveSearchHandlers = createPredictiveSearchServerHandlers({
  */
 export const customerAccountHandlers = createCustomerAccountServerHandlers({
   customerSession,
-  cartServerHandlers: cartHandlers,
   defaultPostLoginRedirectPathname: '/account',
   postLogoutRedirectUri: '/',
 });

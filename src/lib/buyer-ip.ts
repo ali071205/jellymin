@@ -12,7 +12,7 @@ export function getBuyerIp(headers: Pick<Headers, 'get'>): string {
   const realIp = headers.get('x-real-ip')?.trim();
   if (realIp) return realIp;
 
-  if (process.env.NODE_ENV !== 'production') {
+  if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
     return '127.0.0.1';
   }
 

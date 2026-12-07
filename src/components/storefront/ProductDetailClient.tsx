@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useStorefrontCart } from "@/components/providers/ShopifyProviders";
+import { ProductCard } from "./ProductCard";
 import { formatMoney } from "@/lib/shopify/format";
 import type { Product } from "@/lib/shopify/types";
 
@@ -44,9 +45,13 @@ const SIZE_GUIDE_ROWS = [
 
 interface ProductDetailClientProps {
   product: Product;
+  recommendedProducts?: Product[];
 }
 
-export function ProductDetailClient({ product }: ProductDetailClientProps) {
+export function ProductDetailClient({
+  product,
+  recommendedProducts = [],
+}: ProductDetailClientProps) {
   const { isConfigured, linesAdd, status } = useStorefrontCart();
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
 
@@ -112,20 +117,39 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
       </Link>
 
       <div className="detail-grid">
-        <div className="detail-gallery">
+        <div
+          className="detail-gallery"
+          tabIndex={images.length > 1 ? 0 : undefined}
+          onKeyDown={(e) => {
+            if (images.length <= 1) return;
+            if (e.key === "ArrowLeft") {
+              e.preventDefault();
+              setActiveIndex((prev) => (prev - 1 + images.length) % images.length);
+            } else if (e.key === "ArrowRight") {
+              e.preventDefault();
+              setActiveIndex((prev) => (prev + 1) % images.length);
+            }
+          }}
+        >
           <div className="detail-image">
-            {activeImage?.url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={activeImage.url}
-                alt={activeImage.altText ?? product.title}
-              />
-            ) : (
-              <div className="image-fallback">
-                <span>JELLYMIN</span>
-                <strong>{product.title}</strong>
-              </div>
-            )}
+            <AnimatePresence mode="wait">
+              {activeImage?.url ? (
+                <motion.img
+                  key={activeImage.url}
+                  src={activeImage.url}
+                  alt={activeImage.altText ?? product.title}
+                  initial={{ opacity: 0, scale: 0.985 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.985 }}
+                  transition={{ duration: 0.18, ease: "easeOut" }}
+                />
+              ) : (
+                <div className="image-fallback">
+                  <span>JELLYMIN</span>
+                  <strong>{product.title}</strong>
+                </div>
+              )}
+            </AnimatePresence>
             {images.length > 1 && (
               <>
                 <button
@@ -292,16 +316,17 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
               );
             })}
 
-          <button
+          <motion.button
             type="button"
             className="primary-button detail-add"
             disabled={!canAdd || status === "updating"}
             onClick={handleAddToBag}
+            whileTap={{ scale: 0.97 }}
           >
             {selectedVariant?.availableForSale
               ? `Add to Bag — ${formatMoney(price)}`
               : "Out of Stock"}
-          </button>
+          </motion.button>
 
           <div className="detail-perks">
             <p>
@@ -316,6 +341,24 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
           </div>
         </div>
       </div>
+
+      {recommendedProducts.length > 0 && (
+        <section
+          className="product-section"
+          aria-label="You May Also Like"
+          style={{ marginTop: "48px" }}
+        >
+          <div className="section-heading">
+            <h2>You May Also Like</h2>
+            <span>{recommendedProducts.length} styles</span>
+          </div>
+          <div className="product-grid">
+            {recommendedProducts.map((item) => (
+              <ProductCard key={item.id} product={item} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <AnimatePresence>
         {sizeGuideOpen && (

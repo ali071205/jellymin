@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { ProductGridClient } from "@/components/storefront/ProductGridClient";
 import { getCollectionByHandle } from "@/lib/shopify/catalog";
 import { isShopifyConfigured } from "@/lib/shopify/config";
@@ -52,7 +53,7 @@ export async function generateMetadata({
   };
 }
 
-export default async function CollectionPage({
+async function CollectionContent({
   params,
   searchParams,
 }: CollectionPageProps) {
@@ -120,5 +121,16 @@ export default async function CollectionPage({
         reverse={sortOption.reverse}
       />
     </main>
+  );
+}
+
+export default function CollectionPage({
+  params,
+  searchParams,
+}: CollectionPageProps) {
+  return (
+    <Suspense fallback={<main className="section-wrap product-section">Loading collection…</main>}>
+      <CollectionContent params={params} searchParams={searchParams} />
+    </Suspense>
   );
 }

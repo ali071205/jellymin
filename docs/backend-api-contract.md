@@ -2,6 +2,9 @@
 
 All Shopify communication runs through Hydrogen `2026-10` on the Next.js server (`src/proxy.ts` + `src/lib/`). Private tokens and customer session tokens never leave the server.
 
+> [!NOTE]
+> While the Shopify store has 0 products, `USE_MOCK_PRODUCTS=true` in `.env` enables temporary mock preview products (see [mock-products.md](file:///home/unshakensoul/jellymins/docs/mock-products.md)). Live Shopify data automatically takes over once products are synced.
+
 ---
 
 ## 1. HTTP Endpoints Handled Automatically
