@@ -5,8 +5,6 @@ import { ProductGridClient } from "@/components/storefront/ProductGridClient";
 import { getProducts } from "@/lib/shopify/catalog";
 import { isShopifyConfigured } from "@/lib/shopify/config";
 
-export const dynamic = "force-dynamic";
-
 interface SearchPageProps {
   searchParams: Promise<{ q?: string }>;
 }

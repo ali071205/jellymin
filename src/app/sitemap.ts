@@ -1,47 +1,87 @@
-import type { MetadataRoute } from "next";
-import { getCollections, getProducts } from "@/lib/shopify/catalog";
-import { shopifyConfig } from "@/lib/shopify/config";
+import type {MetadataRoute} from 'next';
+import {cacheLife, cacheTag} from 'next/cache';
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = shopifyConfig.siteUrl.replace(/\/$/, "");
+import {getServerEnv} from '@/lib/env';
+import {
+  SITEMAP_COLLECTIONS_QUERY,
+  SITEMAP_PRODUCTS_QUERY,
+} from '@/lib/queries/catalog';
+import {getStaticStorefrontClient} from '@/lib/storefront-static';
 
-  const staticRoutes: MetadataRoute.Sitemap = [
+const PAGE_SIZE = 250;
+const MAX_PAGES = 40; // Caps traversal at 10,000 entries per resource type.
+
+async function loadSitemapEntries(): Promise<MetadataRoute.Sitemap> {
+  'use cache';
+  cacheLife('hours');
+  cacheTag('sitemap');
+
+  const env = getServerEnv();
+  const origin = env.SITE_ORIGIN.replace(/\/$/, '');
+  const client = getStaticStorefrontClient();
+
+  const entries: MetadataRoute.Sitemap = [
     {
-      url: baseUrl,
-      lastModified: new Date(),
-      changeFrequency: "daily",
+      url: `${origin}/`,
+      changeFrequency: 'daily',
       priority: 1,
     },
     {
-      url: `${baseUrl}/search`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.7,
+      url: `${origin}/collections`,
+      changeFrequency: 'daily',
+      priority: 0.9,
     },
   ];
 
-  try {
-    const [collections, products] = await Promise.all([
-      getCollections(20),
-      getProducts({ first: 50 }),
-    ]);
+  // Cursor-paginated collections
+  let collectionAfter: string | undefined;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const {data, errors} = await client.graphql(SITEMAP_COLLECTIONS_QUERY, {
+      variables: {first: PAGE_SIZE, after: collectionAfter},
+    });
+    if (errors || !data?.collections) break;
 
-    const collectionRoutes: MetadataRoute.Sitemap = collections.map((c) => ({
-      url: `${baseUrl}/collections/${c.handle}`,
-      lastModified: new Date(),
-      changeFrequency: "daily",
-      priority: 0.8,
-    }));
+    for (const node of data.collections.nodes) {
+      entries.push({
+        url: `${origin}/collections/${node.handle}`,
+        lastModified: node.updatedAt,
+        changeFrequency: 'daily',
+        priority: 0.8,
+      });
+    }
 
-    const productRoutes: MetadataRoute.Sitemap = products.nodes.map((p) => ({
-      url: `${baseUrl}/products/${p.handle}`,
-      lastModified: new Date(),
-      changeFrequency: "daily",
-      priority: 0.9,
-    }));
-
-    return [...staticRoutes, ...collectionRoutes, ...productRoutes];
-  } catch {
-    return staticRoutes;
+    if (!data.collections.pageInfo.hasNextPage || !data.collections.pageInfo.endCursor) {
+      break;
+    }
+    collectionAfter = data.collections.pageInfo.endCursor;
   }
+
+  // Cursor-paginated products (for 4,000+ product catalog)
+  let productAfter: string | undefined;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const {data, errors} = await client.graphql(SITEMAP_PRODUCTS_QUERY, {
+      variables: {first: PAGE_SIZE, after: productAfter},
+    });
+    if (errors || !data?.products) break;
+
+    for (const node of data.products.nodes) {
+      entries.push({
+        url: `${origin}/products/${node.handle}`,
+        lastModified: node.updatedAt,
+        changeFrequency: 'daily',
+        priority: 0.7,
+      });
+    }
+
+    if (!data.products.pageInfo.hasNextPage || !data.products.pageInfo.endCursor) {
+      break;
+    }
+    productAfter = data.products.pageInfo.endCursor;
+  }
+
+  return entries;
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  return loadSitemapEntries();
 }

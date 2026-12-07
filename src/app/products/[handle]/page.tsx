@@ -6,8 +6,6 @@ import { getProductByHandle } from "@/lib/shopify/catalog";
 import { isShopifyConfigured } from "@/lib/shopify/config";
 import { getPreviewProductByHandle } from "@/lib/shopify/preview";
 
-export const revalidate = 60;
-
 interface ProductPageProps {
   params: Promise<{ handle: string }>;
 }

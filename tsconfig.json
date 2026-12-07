@@ -15,9 +15,8 @@
     "jsx": "react-jsx",
     "incremental": true,
     "plugins": [
-      {
-        "name": "next"
-      }
+      { "name": "next" },
+      { "name": "@shopify/hydrogen/ts-plugin" }
     ],
     "paths": {
       "@/*": ["./src/*"]

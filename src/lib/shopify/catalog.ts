@@ -1,11 +1,13 @@
-import { shopifyFetch } from "./client";
-import { isShopifyConfigured } from "./config";
+import {cacheLife, cacheTag} from 'next/cache';
+
+import {shopifyFetch} from './client';
+import {isShopifyConfigured} from './config';
 import {
   GET_COLLECTIONS_QUERY,
   GET_COLLECTION_PRODUCTS_QUERY,
   GET_PRODUCTS_QUERY,
   GET_PRODUCT_BY_HANDLE_QUERY,
-} from "./queries";
+} from './queries';
 import type {
   Collection,
   CollectionSortKey,
@@ -13,7 +15,7 @@ import type {
   PageInfo,
   Product,
   ProductSortKey,
-} from "./types";
+} from './types';
 
 const EMPTY_PAGE_INFO: PageInfo = {
   hasNextPage: false,
@@ -23,40 +25,48 @@ const EMPTY_PAGE_INFO: PageInfo = {
 };
 
 export async function getCollections(first = 12): Promise<Collection[]> {
+  'use cache';
+  cacheLife('minutes');
+  cacheTag('collections');
+
   if (!isShopifyConfigured()) return [];
   const data = await shopifyFetch<
-    { collections: { nodes: Collection[] } },
-    { first: number }
+    {collections: {nodes: Collection[]}},
+    {first: number}
   >({
     query: GET_COLLECTIONS_QUERY,
-    variables: { first },
-    revalidate: 300,
-    tags: ["collections"],
+    variables: {first},
   });
   return data.collections.nodes;
 }
 
-export async function getProducts(params: {
-  first?: number;
-  after?: string | null;
-  query?: string;
-  sortKey?: ProductSortKey;
-  reverse?: boolean;
-} = {}): Promise<{ nodes: Product[]; pageInfo: PageInfo }> {
+export async function getProducts(
+  params: {
+    first?: number;
+    after?: string | null;
+    query?: string;
+    sortKey?: ProductSortKey;
+    reverse?: boolean;
+  } = {},
+): Promise<{nodes: Product[]; pageInfo: PageInfo}> {
+  'use cache';
+  cacheLife('minutes');
+  cacheTag('products');
+
   if (!isShopifyConfigured()) {
-    return { nodes: [], pageInfo: EMPTY_PAGE_INFO };
+    return {nodes: [], pageInfo: EMPTY_PAGE_INFO};
   }
 
   const {
     first = 24,
     after = null,
     query,
-    sortKey = "BEST_SELLING",
+    sortKey = 'BEST_SELLING',
     reverse = false,
   } = params;
 
   const data = await shopifyFetch<
-    { products: { nodes: Product[]; pageInfo: PageInfo } },
+    {products: {nodes: Product[]; pageInfo: PageInfo}},
     {
       first: number;
       after: string | null;
@@ -66,9 +76,7 @@ export async function getProducts(params: {
     }
   >({
     query: GET_PRODUCTS_QUERY,
-    variables: { first, after, query, sortKey, reverse },
-    revalidate: 60,
-    tags: ["products"],
+    variables: {first, after, query, sortKey, reverse},
   });
 
   return data.products;
@@ -82,19 +90,23 @@ export async function getCollectionByHandle(params: {
   reverse?: boolean;
   filters?: Array<Record<string, unknown>>;
 }): Promise<CollectionWithProducts | null> {
+  'use cache';
+  cacheLife('minutes');
+  cacheTag('collections', `collection:${params.handle}`);
+
   if (!isShopifyConfigured()) return null;
 
   const {
     handle,
     first = 24,
     after = null,
-    sortKey = "BEST_SELLING",
+    sortKey = 'BEST_SELLING',
     reverse = false,
     filters,
   } = params;
 
   const data = await shopifyFetch<
-    { collection: CollectionWithProducts | null },
+    {collection: CollectionWithProducts | null},
     {
       handle: string;
       first: number;
@@ -105,27 +117,22 @@ export async function getCollectionByHandle(params: {
     }
   >({
     query: GET_COLLECTION_PRODUCTS_QUERY,
-    variables: { handle, first, after, sortKey, reverse, filters },
-    revalidate: 60,
-    tags: ["collections", `collection-${handle}`],
+    variables: {handle, first, after, sortKey, reverse, filters},
   });
 
   return data.collection;
 }
 
-export async function getProductByHandle(
-  handle: string,
-): Promise<Product | null> {
+export async function getProductByHandle(handle: string): Promise<Product | null> {
+  'use cache';
+  cacheLife('minutes');
+  cacheTag('products', `product:${handle}`);
+
   if (!isShopifyConfigured()) return null;
 
-  const data = await shopifyFetch<
-    { product: Product | null },
-    { handle: string }
-  >({
+  const data = await shopifyFetch<{product: Product | null}, {handle: string}>({
     query: GET_PRODUCT_BY_HANDLE_QUERY,
-    variables: { handle },
-    revalidate: 60,
-    tags: ["products", `product-${handle}`],
+    variables: {handle},
   });
 
   return data.product;

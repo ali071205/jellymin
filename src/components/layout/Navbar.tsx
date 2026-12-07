@@ -9,7 +9,6 @@ import {
   useStorefrontCart,
   useStorefrontUI,
 } from "@/components/providers/ShopifyProviders";
-import { shopifyConfig } from "@/lib/shopify/config";
 
 export function Navbar() {
   const pathname = usePathname();
@@ -81,18 +80,14 @@ export function Navbar() {
           )}
         </form>
 
-        {shopifyConfig.customerAccountUrl ? (
-          <a
-            href={shopifyConfig.customerAccountUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="icon-action"
-            aria-label="Your account & orders"
-            title="Shopify Customer Account"
-          >
-            <User size={20} />
-          </a>
-        ) : null}
+        <Link
+          href="/account"
+          className="icon-action"
+          aria-label="Your account & orders"
+          title="Your Account"
+        >
+          <User size={20} />
+        </Link>
 
         <button
           type="button"

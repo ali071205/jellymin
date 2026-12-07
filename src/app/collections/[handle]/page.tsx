@@ -6,8 +6,6 @@ import { getCollectionByHandle } from "@/lib/shopify/catalog";
 import { isShopifyConfigured } from "@/lib/shopify/config";
 import type { CollectionSortKey } from "@/lib/shopify/types";
 
-export const revalidate = 60;
-
 interface CollectionPageProps {
   params: Promise<{ handle: string }>;
   searchParams: Promise<{ sort?: string }>;
