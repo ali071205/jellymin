@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type TouchEvent } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 
 const HERO_SLIDES = [
   {
@@ -55,14 +56,16 @@ function BrandDoodles() {
 
 export function HeroCarousel() {
   const [heroIndex, setHeroIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
   const touchStartX = useRef<number | null>(null);
 
   useEffect(() => {
+    if (isPaused) return;
     const timer = window.setInterval(() => {
       setHeroIndex((prev) => (prev + 1) % HERO_SLIDES.length);
     }, 5500);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [isPaused]);
 
   const currentSlide = HERO_SLIDES[heroIndex] ?? HERO_SLIDES[0]!;
 
@@ -90,6 +93,10 @@ export function HeroCarousel() {
     <section
       className="editorial-hero"
       aria-label="Featured collections"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      onFocusCapture={() => setIsPaused(true)}
+      onBlurCapture={() => setIsPaused(false)}
       onTouchStart={handleHeroTouchStart}
       onTouchEnd={handleHeroTouchEnd}
     >
@@ -123,15 +130,21 @@ export function HeroCarousel() {
       </div>
 
       <div className="editorial-hero-media">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          key={currentSlide.image}
-          src={currentSlide.image}
-          alt={currentSlide.title.replace("\n", " ")}
-        />
-        <button
+        <AnimatePresence mode="wait">
+          <motion.img
+            key={currentSlide.image}
+            src={currentSlide.image}
+            alt={currentSlide.title.replace("\n", " ")}
+            initial={{ opacity: 0, scale: 1.02 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.99 }}
+            transition={{ duration: 0.28, ease: "easeOut" }}
+          />
+        </AnimatePresence>
+        <motion.button
           type="button"
           className="hero-media-arrow left"
+          whileTap={{ scale: 0.92 }}
           onClick={() =>
             setHeroIndex(
               (prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length,
@@ -140,17 +153,18 @@ export function HeroCarousel() {
           aria-label="Previous slide"
         >
           <ChevronLeft size={18} />
-        </button>
-        <button
+        </motion.button>
+        <motion.button
           type="button"
           className="hero-media-arrow right"
+          whileTap={{ scale: 0.92 }}
           onClick={() =>
             setHeroIndex((prev) => (prev + 1) % HERO_SLIDES.length)
           }
           aria-label="Next slide"
         >
           <ChevronRight size={18} />
-        </button>
+        </motion.button>
       </div>
     </section>
   );

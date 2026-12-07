@@ -241,7 +241,19 @@ export function CartDrawer() {
                     >
                       Proceed to Checkout <ArrowRight size={15} />
                     </a>
-                  ) : null}
+                  ) : (
+                    <p
+                      style={{
+                        fontSize: "0.8rem",
+                        textAlign: "center",
+                        opacity: 0.75,
+                        marginTop: 8,
+                      }}
+                    >
+                      Mock preview bag — live checkout activates once Shopify
+                      products are synced.
+                    </p>
+                  )}
                 </div>
               </>
             )}

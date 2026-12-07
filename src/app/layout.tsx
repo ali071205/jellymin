@@ -9,7 +9,9 @@ import {Footer} from '@/components/layout/Footer';
 import {MobileBottomNav} from '@/components/layout/MobileBottomNav';
 import {Navbar} from '@/components/layout/Navbar';
 import {ShopifyProviders} from '@/components/providers/ShopifyProviders';
+import {ShopifyScriptsWithNavigation} from '@/components/providers/ShopifyScriptsWithNavigation';
 import {getServerCart} from '@/lib/cart-server';
+import {getServerEnv} from '@/lib/env';
 import {shopifyConfig} from '@/lib/shopify/config';
 
 import './globals.css';
@@ -33,6 +35,10 @@ export const metadata: Metadata = {
   title: {
     default: 'Jellymins — Just for Little Stars',
     template: '%s | Jellymins',
+  },
+  icons: {
+    icon: '/logo.png',
+    apple: '/logo.png',
   },
   description:
     'Jellymins — Just for little stars. Boys and girls fashion storefront powered by Shopify.',
@@ -78,8 +84,18 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const env = getServerEnv();
+  const shop = {
+    shopId: env.SHOPIFY_SHOP_ID,
+    storefrontId: env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_ID,
+    myshopifyDomain: env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN,
+  };
+
   return (
     <html lang="en" className={`${fredoka.variable} ${nunito.variable}`}>
+      <head>
+        <ShopifyScriptsWithNavigation shop={shop} />
+      </head>
       <body>
         <Suspense fallback={null}>
           <AppShell>{children}</AppShell>

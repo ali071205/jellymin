@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Heart, Plus } from "lucide-react";
+import { motion } from "motion/react";
 import {
   useStorefrontCart,
   useStorefrontUI,
@@ -63,14 +64,15 @@ export function ProductCard({ product }: ProductCardProps) {
         </div>
       </Link>
 
-      <button
+      <motion.button
         type="button"
         className={`wishlist-button ${wished ? "is-wished" : ""}`}
         onClick={() => toggleWishlist(product)}
+        whileTap={{ scale: 0.88 }}
         aria-label={wished ? "Remove from wishlist" : "Add to wishlist"}
       >
         <Heart size={16} fill={wished ? "currentColor" : "none"} />
-      </button>
+      </motion.button>
 
       <Link href={`/products/${product.handle}`} className="product-info">
         <p className="product-meta">
@@ -85,9 +87,10 @@ export function ProductCard({ product }: ProductCardProps) {
         </div>
       </Link>
 
-      <button
+      <motion.button
         type="button"
         className="quick-add"
+        whileTap={{ scale: 0.94 }}
         disabled={
           !product.availableForSale ||
           !firstAvailableVariant?.id ||
@@ -96,7 +99,7 @@ export function ProductCard({ product }: ProductCardProps) {
         onClick={handleQuickAdd}
       >
         <Plus size={14} /> Add
-      </button>
+      </motion.button>
     </article>
   );
 }
