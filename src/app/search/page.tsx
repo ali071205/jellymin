@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { ProductGridClient } from "@/components/storefront/ProductGridClient";
 import { getProducts } from "@/lib/shopify/catalog";
 import { isShopifyConfigured } from "@/lib/shopify/config";
+import { searchPreviewProducts } from "@/lib/shopify/preview";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         sortKey: trimmed ? "RELEVANCE" : "BEST_SELLING",
       })
     : {
-        nodes: [],
+        nodes: searchPreviewProducts(trimmed),
         pageInfo: {
           hasNextPage: false,
           hasPreviousPage: false,
@@ -50,7 +51,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
 
       <div className="section-heading">
         <h2>{trimmed ? `Results for “${trimmed}”` : "Search Catalog"}</h2>
-        <span>{configured ? `${results.nodes.length} styles` : "Shopify"}</span>
+        <span>{results.nodes.length} styles</span>
       </div>
 
       <form
@@ -73,7 +74,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       <ProductGridClient
         initialProducts={results.nodes}
         initialPageInfo={results.pageInfo}
-        isConfigured={configured}
+        isConfigured={true}
         searchQuery={trimmed || undefined}
         sortKey={trimmed ? "RELEVANCE" : "BEST_SELLING"}
       />

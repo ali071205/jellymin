@@ -5,6 +5,7 @@ import { CheckCircle2, ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { HeroCarousel } from "./HeroCarousel";
 import { ProductGridClient } from "./ProductGridClient";
+import { PREVIEW_PRODUCTS } from "@/lib/shopify/preview";
 import type { PageInfo, Product } from "@/lib/shopify/types";
 
 const DISCOVERY_TABS = [
@@ -77,6 +78,7 @@ export function HomeStorefrontClient({
   const [ageGroup, setAgeGroup] = useState("All");
   const [sort, setSort] = useState<"featured" | "low" | "high">("featured");
   const [sortOpen, setSortOpen] = useState(false);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
   const sortRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -98,7 +100,7 @@ export function HomeStorefrontClient({
   };
 
   const filteredProducts = useMemo(() => {
-    let result = initialProducts;
+    let result = isConfigured ? initialProducts : PREVIEW_PRODUCTS;
 
     if (gender !== "all") {
       result = result.filter((p) =>
@@ -141,7 +143,7 @@ export function HomeStorefrontClient({
     }
 
     return result;
-  }, [initialProducts, gender, discovery, category, ageGroup, sort]);
+  }, [isConfigured, initialProducts, gender, discovery, category, ageGroup, sort]);
 
   return (
     <>
@@ -209,10 +211,40 @@ export function HomeStorefrontClient({
               ? "Boys & Girls Collection"
               : `${gender === "boys" ? "Boys" : "Girls"} Collection`}
           </h2>
-          <span>
-            {isConfigured ? `${filteredProducts.length} styles` : "Shopify Live"}
-          </span>
+          <span>{filteredProducts.length} styles</span>
         </div>
+
+        {!isConfigured && !bannerDismissed && (
+          <div
+            className="active-filter-row"
+            data-testid="shopify-setup-banner"
+            style={{ marginBottom: 14 }}
+          >
+            <span>
+              Preview Mode — Connect <code>.env.local</code> for live Shopify
+              &amp; VasyERP inventory
+            </span>
+            <button type="button" onClick={() => setBannerDismissed(true)}>
+              Dismiss <X size={13} />
+            </button>
+          </div>
+        )}
+
+        {!isConfigured && !bannerDismissed && (
+          <div
+            className="active-filter-row"
+            data-testid="shopify-setup-banner"
+            style={{ marginBottom: 14 }}
+          >
+            <span>
+              Preview Mode — Connect <code>.env.local</code> for live Shopify
+              &amp; VasyERP inventory
+            </span>
+            <button type="button" onClick={() => setBannerDismissed(true)}>
+              Dismiss <X size={13} />
+            </button>
+          </div>
+        )}
 
         <div className="discovery-tabs" role="tablist" aria-label="Collections">
           {DISCOVERY_TABS.map((tab) => (
@@ -342,7 +374,7 @@ export function HomeStorefrontClient({
           key={`${gender}-${discovery}-${category}-${ageGroup}-${sort}`}
           initialProducts={filteredProducts}
           initialPageInfo={initialPageInfo}
-          isConfigured={isConfigured}
+          isConfigured={true}
           sortKey="BEST_SELLING"
         />
       </section>

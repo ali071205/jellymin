@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductDetailClient } from "@/components/storefront/ProductDetailClient";
-import { getProductByHandle } from "@/lib/shopify/catalog";
+import { getProductByHandle, getProducts } from "@/lib/shopify/catalog";
 import { isShopifyConfigured } from "@/lib/shopify/config";
-import { getPreviewProductByHandle } from "@/lib/shopify/preview";
+import {
+  getPreviewProductByHandle,
+  getPreviewSuggestions,
+} from "@/lib/shopify/preview";
 
 export const revalidate = 60;
 
@@ -16,7 +19,8 @@ export async function generateMetadata({
   params,
 }: ProductPageProps): Promise<Metadata> {
   const { handle } = await params;
-  const product = await getProductByHandle(handle);
+  const product =
+    (await getProductByHandle(handle)) ?? getPreviewProductByHandle(handle);
 
   if (!product) {
     return { title: "Product" };
@@ -43,17 +47,18 @@ export default async function ProductPage({ params }: ProductPageProps) {
   if (!configured) {
     const previewProduct = getPreviewProductByHandle(handle);
     if (previewProduct) {
-      return <ProductDetailClient product={previewProduct} />;
+      return (
+        <ProductDetailClient
+          product={previewProduct}
+          suggestions={getPreviewSuggestions(previewProduct)}
+        />
+      );
     }
     return (
       <main className="section-wrap">
         <div className="empty-state">
-          <h3>Connect Shopify to View Product Details</h3>
-          <p>
-            Configure your Shopify Storefront API credentials in{" "}
-            <code>.env.local</code> to load live product variants, pricing, and
-            VasyERP inventory.
-          </p>
+          <h3>Product Not Found</h3>
+          <p>Browse our collection to pick another style.</p>
           <Link
             href="/"
             className="primary-button"
@@ -66,10 +71,18 @@ export default async function ProductPage({ params }: ProductPageProps) {
     );
   }
 
-  const product = await getProductByHandle(handle);
+  const [product, allProducts] = await Promise.all([
+    getProductByHandle(handle),
+    getProducts({ first: 8, sortKey: "BEST_SELLING" }),
+  ]);
+
   if (!product) {
     notFound();
   }
+
+  const suggestions = allProducts.nodes
+    .filter((p) => p.id !== product.id)
+    .slice(0, 4);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -97,7 +110,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <ProductDetailClient product={product} />
+      <ProductDetailClient product={product} suggestions={suggestions} />
     </>
   );
 }

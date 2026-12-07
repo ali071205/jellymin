@@ -69,21 +69,15 @@ export function CartDrawer() {
               </button>
             </div>
 
-            {!isConfigured ? (
-              <div className="drawer-empty">
-                <ShoppingBag size={35} />
-                <h3>Shopify Cart Ready</h3>
-                <p>
-                  Connect your Shopify Storefront API credentials in{" "}
-                  <code>.env.local</code> to enable live bag &amp; Shopify
-                  Checkout.
-                </p>
-              </div>
-            ) : lines.length === 0 ? (
+            {lines.length === 0 ? (
               <div className="drawer-empty">
                 <ShoppingBag size={35} />
                 <h3>Your bag is empty</h3>
-                <p>Pick an outfit your little star will love.</p>
+                <p>
+                  {isConfigured
+                    ? "Pick an outfit your little star will love."
+                    : "Pick an outfit to preview the bag & checkout flow."}
+                </p>
               </div>
             ) : (
               <>
@@ -234,13 +228,24 @@ export function CartDrawer() {
                     </strong>
                   </div>
                   {checkoutUrl ? (
-                    <a
-                      href={checkoutUrl}
-                      className="primary-button"
-                      style={{ textDecoration: "none" }}
-                    >
-                      Proceed to Checkout <ArrowRight size={15} />
-                    </a>
+                    checkoutUrl.startsWith("http") ? (
+                      <a
+                        href={checkoutUrl}
+                        className="primary-button"
+                        style={{ textDecoration: "none" }}
+                      >
+                        Proceed to Checkout <ArrowRight size={15} />
+                      </a>
+                    ) : (
+                      <Link
+                        href={checkoutUrl}
+                        onClick={closeCart}
+                        className="primary-button"
+                        style={{ textDecoration: "none" }}
+                      >
+                        Proceed to Checkout <ArrowRight size={15} />
+                      </Link>
+                    )
                   ) : null}
                 </div>
               </>

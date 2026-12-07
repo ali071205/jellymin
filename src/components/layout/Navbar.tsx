@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { Heart, Search, ShoppingBag, User, X } from "lucide-react";
+import { Heart, Package, Search, ShoppingBag, User, X } from "lucide-react";
 import {
   useStorefrontCart,
   useStorefrontUI,
@@ -15,7 +15,7 @@ export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { totalQuantity } = useStorefrontCart();
-  const { openCart, openWishlist, wishlist } = useStorefrontUI();
+  const { openCart, openWishlist, wishlist, orders } = useStorefrontUI();
   const [query, setQuery] = useState("");
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -81,18 +81,38 @@ export function Navbar() {
           )}
         </form>
 
+        <Link
+          href="/orders"
+          className="icon-action"
+          aria-label="Your orders"
+          title="Your Orders"
+        >
+          <Package size={20} />
+          {orders.length > 0 && <small>{orders.length}</small>}
+        </Link>
+
         {shopifyConfig.customerAccountUrl ? (
           <a
             href={shopifyConfig.customerAccountUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="icon-action"
-            aria-label="Your account & orders"
+            aria-label="Your account"
             title="Shopify Customer Account"
           >
             <User size={20} />
           </a>
         ) : null}
+
+        <Link
+          href="/orders"
+          className="icon-action"
+          aria-label="Your orders"
+          title="Your Orders"
+        >
+          <Package size={20} />
+          {orders.length > 0 && <small>{orders.length}</small>}
+        </Link>
 
         <button
           type="button"

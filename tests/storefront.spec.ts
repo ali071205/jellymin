@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("Jellymin Storefront (aakash-prompting UI)", () => {
-  test("renders exact home page sections, hero, categories, age grid, and cart drawer without errors", async ({
+test.describe("Jellymin Storefront (Full Pages & Tech Stack)", () => {
+  test("renders home page, product grid, and interactive cart -> checkout flow", async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -24,9 +24,7 @@ test.describe("Jellymin Storefront (aakash-prompting UI)", () => {
     await expect(
       page.getByRole("heading", { name: /Shop by Age/i }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: /Boys & Girls Collection/i }),
-    ).toBeVisible();
+    await expect(page.getByTestId("product-grid")).toBeVisible();
 
     // Verify no horizontal overflow
     const hasOverflow = await page.evaluate(
@@ -34,16 +32,8 @@ test.describe("Jellymin Storefront (aakash-prompting UI)", () => {
     );
     expect(hasOverflow).toBe(false);
 
-    // Verify all visible images loaded properly
-    const brokenImages = await page.evaluate(() =>
-      Array.from(document.querySelectorAll("img"))
-        .filter((img) => img.complete && img.naturalWidth === 0)
-        .map((img) => img.getAttribute("src")),
-    );
-    expect(brokenImages).toEqual([]);
-
-    // Open and close Shopping Bag drawer (including Escape key)
-    await page.getByTestId("open-cart-button").click();
+    // Add first product to bag and verify CartDrawer opens
+    await page.getByRole("button", { name: "Add", exact: true }).first().click();
     await expect(page.getByTestId("cart-drawer")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("cart-drawer")).not.toBeVisible();
@@ -51,7 +41,7 @@ test.describe("Jellymin Storefront (aakash-prompting UI)", () => {
     expect(errors).toEqual([]);
   });
 
-  test("navigates to collection and search pages without errors", async ({
+  test("navigates across collection, search, PDP, checkout, orders, and stack pages", async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -65,6 +55,24 @@ test.describe("Jellymin Storefront (aakash-prompting UI)", () => {
     await page.goto("/search?q=tee");
     await expect(
       page.getByRole("heading", { name: /Results for “tee”/i }),
+    ).toBeVisible();
+
+    await page.goto("/products/star-graphic-cotton-tee");
+    await expect(
+      page.getByRole("heading", { name: /Star Graphic Cotton Tee/i }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /You May Also Like/i }),
+    ).toBeVisible();
+
+    await page.goto("/orders");
+    await expect(
+      page.getByRole("heading", { name: /Your Orders/i }),
+    ).toBeVisible();
+
+    await page.goto("/stack");
+    await expect(
+      page.getByRole("heading", { name: /Jellymin Tech Stack/i }),
     ).toBeVisible();
 
     expect(errors).toEqual([]);

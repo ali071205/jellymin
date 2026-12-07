@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import { ProductCard } from "./ProductCard";
 import { useStorefrontCart } from "@/components/providers/ShopifyProviders";
 import { formatMoney } from "@/lib/shopify/format";
 import type { Product } from "@/lib/shopify/types";
@@ -44,10 +45,14 @@ const SIZE_GUIDE_ROWS = [
 
 interface ProductDetailClientProps {
   product: Product;
+  suggestions?: Product[];
 }
 
-export function ProductDetailClient({ product }: ProductDetailClientProps) {
-  const { isConfigured, linesAdd, status } = useStorefrontCart();
+export function ProductDetailClient({
+  product,
+  suggestions = [],
+}: ProductDetailClientProps) {
+  const { linesAdd, status } = useStorefrontCart();
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
 
   const images =
@@ -96,9 +101,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
     : 0;
 
   const canAdd =
-    isConfigured &&
-    Boolean(selectedVariant?.id) &&
-    Boolean(selectedVariant?.availableForSale);
+    Boolean(selectedVariant?.id) && Boolean(selectedVariant?.availableForSale);
 
   const handleAddToBag = () => {
     if (!canAdd || !selectedVariant?.id) return;
@@ -316,6 +319,20 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
           </div>
         </div>
       </div>
+
+      {suggestions.length > 0 && (
+        <section className="suggestions-section">
+          <div className="section-heading">
+            <h2>You May Also Like</h2>
+            <span>{suggestions.length} picks</span>
+          </div>
+          <div className="product-grid">
+            {suggestions.map((item) => (
+              <ProductCard key={item.id} product={item} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <AnimatePresence>
         {sizeGuideOpen && (

@@ -14,7 +14,7 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-  const { isConfigured, linesAdd, status } = useStorefrontCart();
+  const { linesAdd, status } = useStorefrontCart();
   const { isWishlisted, toggleWishlist } = useStorefrontUI();
   const wished = isWishlisted(product.id);
 
@@ -32,7 +32,7 @@ export function ProductCard({ product }: ProductCardProps) {
     : 0;
 
   const handleQuickAdd = () => {
-    if (!isConfigured || !firstAvailableVariant?.id) return;
+    if (!firstAvailableVariant?.id) return;
     linesAdd([{ merchandiseId: firstAvailableVariant.id, quantity: 1 }]);
   };
 

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ProductGridClient } from "@/components/storefront/ProductGridClient";
 import { getCollectionByHandle } from "@/lib/shopify/catalog";
 import { isShopifyConfigured } from "@/lib/shopify/config";
+import { getPreviewCollectionProducts } from "@/lib/shopify/preview";
 import type { CollectionSortKey } from "@/lib/shopify/types";
 
 export const revalidate = 60;
@@ -80,6 +81,10 @@ export default async function CollectionPage({
     collection?.title ??
     handle.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
+  const products = configured
+    ? (collection?.products.nodes ?? [])
+    : getPreviewCollectionProducts(handle, sort);
+
   return (
     <main className="section-wrap product-section">
       <Link href="/" className="text-button back-button">
@@ -88,9 +93,7 @@ export default async function CollectionPage({
 
       <div className="section-heading">
         <h2>{displayTitle} Collection</h2>
-        <span>
-          {collection ? `${collection.products.nodes.length} styles` : "Shopify"}
-        </span>
+        <span>{products.length} styles</span>
       </div>
 
       <div className="filter-list" style={{ marginBottom: 18 }}>
@@ -107,7 +110,7 @@ export default async function CollectionPage({
       </div>
 
       <ProductGridClient
-        initialProducts={collection?.products.nodes ?? []}
+        initialProducts={products}
         initialPageInfo={
           collection?.products.pageInfo ?? {
             hasNextPage: false,
@@ -116,7 +119,7 @@ export default async function CollectionPage({
             endCursor: null,
           }
         }
-        isConfigured={configured}
+        isConfigured={true}
         collectionHandle={handle}
         sortKey={sortOption.sortKey}
         reverse={sortOption.reverse}

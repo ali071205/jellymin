@@ -22,7 +22,8 @@ export function Footer() {
             <Link href="/collections/boys">Boys Collection</Link>
             <Link href="/collections/girls">Girls Collection</Link>
             <Link href="/search">New Arrivals</Link>
-            <Link href="/#ages">Shop by Age</Link>
+            <Link href="/orders">Your Orders</Link>
+            <Link href="/stack">Tech Stack Status</Link>
           </div>
         </details>
 

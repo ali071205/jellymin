@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Eye, Loader2, Store } from "lucide-react";
+import Link from "next/link";
+import { Loader2 } from "lucide-react";
 import {
   fetchMoreCollectionProductsAction,
   fetchMoreProductsAction,
 } from "@/app/actions/shopify";
-import { PREVIEW_PRODUCTS } from "@/lib/shopify/preview";
 import { ProductCard } from "./ProductCard";
 import type {
   CollectionSortKey,
@@ -38,11 +38,17 @@ export function ProductGridClient({
 }: ProductGridClientProps) {
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [pageInfo, setPageInfo] = useState<PageInfo>(initialPageInfo);
-  const [showPreview, setShowPreview] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const handleLoadMore = () => {
-    if (!pageInfo.hasNextPage || !pageInfo.endCursor || isPending) return;
+    if (
+      !isConfigured ||
+      !pageInfo.hasNextPage ||
+      !pageInfo.endCursor ||
+      isPending
+    ) {
+      return;
+    }
 
     startTransition(async () => {
       if (collectionHandle) {
@@ -70,58 +76,38 @@ export function ProductGridClient({
     });
   };
 
-  if (!isConfigured && !showPreview) {
-    return (
-      <div className="empty-state" data-testid="shopify-setup-banner">
-        <Store size={36} style={{ margin: "0 auto 10px" }} />
-        <h3>Connect Your Existing Shopify Store</h3>
-        <p>
-          Create <code>.env.local</code> from <code>.env.example</code> with{" "}
-          <code>NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN</code> and{" "}
-          <code>NEXT_PUBLIC_SHOPIFY_STOREFRONT_API_TOKEN</code> to load your
-          live Shopify catalog &amp; VasyERP inventory.
-        </p>
-        <button
-          type="button"
-          className="primary-button"
-          style={{ width: "auto", margin: "0 auto" }}
-          onClick={() => setShowPreview(true)}
-        >
-          <Eye size={15} /> Preview Inner UI (Sample Layout)
-        </button>
-      </div>
-    );
-  }
-
-  const displayedProducts =
-    !isConfigured && showPreview ? PREVIEW_PRODUCTS : products;
-
-  if (displayedProducts.length === 0) {
-    return (
-      <div className="empty-state">
-        <h3>No matches found</h3>
-        <p>Try clearing your filters or searching another keyword.</p>
-      </div>
-    );
-  }
-
   return (
     <div>
-      {!isConfigured && showPreview && (
-        <div className="active-filter-row" style={{ marginBottom: 16 }}>
-          <span>UI Preview Mode (Sample Layout — Not Live Inventory)</span>
-          <button type="button" onClick={() => setShowPreview(false)}>
-            Hide Preview
-          </button>
+      {!isConfigured && (
+        <div
+          className="active-filter-row"
+          style={{ marginBottom: 16 }}
+          data-testid="shopify-setup-banner"
+        >
+          <span>
+            Preview Mode — Connect <code>.env.local</code> for live Shopify
+            catalog &amp; VasyERP stock
+          </span>
+          <Link href="/stack" style={{ textDecoration: "none" }}>
+            View Tech Stack
+          </Link>
         </div>
       )}
-      <div className="product-grid" data-testid="product-grid">
-        {displayedProducts.map((product) => (
-          <ProductCard key={product.id} product={product} />
-        ))}
-      </div>
 
-      {pageInfo.hasNextPage && (
+      {products.length === 0 ? (
+        <div className="empty-state">
+          <h3>No matches found</h3>
+          <p>Try clearing your filters or searching another keyword.</p>
+        </div>
+      ) : (
+        <div className="product-grid" data-testid="product-grid">
+          {products.map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
+        </div>
+      )}
+
+      {isConfigured && pageInfo.hasNextPage && (
         <div
           style={{ display: "flex", justifyContent: "center", marginTop: 28 }}
         >
