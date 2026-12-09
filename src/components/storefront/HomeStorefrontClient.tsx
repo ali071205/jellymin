@@ -1,64 +1,24 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { CheckCircle2, ChevronDown, SlidersHorizontal, X } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
+import { useCallback, useMemo, useState } from "react";
+import {
+  CATEGORY_FILTERS,
+  DATE_SORT_LABELS,
+  DISCOVERY_TABS,
+  GENDER_CATEGORY_GROUPS,
+  GENDER_OPTIONS,
+  PRICE_SORT_LABELS,
+  filterAndSortProducts,
+  type DateSortOption,
+  type GenderOption,
+  type PriceSortOption,
+} from "@/lib/shopify/storefront-filters";
+import { ActiveFiltersBar, type ActiveFilterChip } from "./ActiveFiltersBar";
+import { FilterMenuButton } from "./FilterMenuButton";
 import { HeroCarousel } from "./HeroCarousel";
 import { ProductGridClient } from "./ProductGridClient";
 import type { PageInfo, Product } from "@/lib/shopify/types";
-
-const DISCOVERY_TABS = [
-  "All",
-  "New Arrivals",
-  "Bestsellers",
-  "Trending",
-  "Everyday Essentials",
-];
-
-const CATEGORIES = [
-  {
-    title: "Graphic Tees",
-    subtitle: "EXPRESS YOUR STYLE",
-    image: encodeURI("/images/WhatsApp Image 2026-11-21 at 3.50.49 PM.jpeg"),
-    filter: "T-Shirts",
-  },
-  {
-    title: "Casual Shirts",
-    subtitle: "EVERYDAY STYLE",
-    image: encodeURI("/images/WhatsApp Image 2026-11-21 at 3.55.34 PM.jpeg"),
-    filter: "Shirts",
-  },
-  {
-    title: "Hoodies",
-    subtitle: "COMFORT MEETS STYLE",
-    image: encodeURI("/images/WhatsApp Image 2026-11-21 at 3.55.35 PM.jpeg"),
-    filter: "Hoodies",
-  },
-  {
-    title: "Sneakers",
-    subtitle: "STEP INTO STYLE",
-    image: encodeURI("/images/WhatsApp Image 2026-11-21 at 3.55.35 PM (3).jpeg"),
-    filter: "Footwear",
-  },
-];
-
-const AGE_GROUPS = [
-  { id: "2-4 Yrs", label: "2–4 Years", subtitle: "Toddlers" },
-  { id: "5-7 Yrs", label: "5–7 Years", subtitle: "Little Kids" },
-  { id: "8-10 Yrs", label: "8–10 Years", subtitle: "Juniors" },
-  { id: "11-14 Yrs", label: "11–14 Years", subtitle: "Pre-Teens" },
-];
-
-const CATEGORY_FILTERS = [
-  "All",
-  "T-Shirts",
-  "Shirts",
-  "Hoodies",
-  "Jackets",
-  "Bottomwear",
-  "Footwear",
-  "Accessories",
-];
 
 interface HomeStorefrontClientProps {
   initialProducts: Product[];
@@ -71,92 +31,85 @@ export function HomeStorefrontClient({
   initialPageInfo,
   isConfigured,
 }: HomeStorefrontClientProps) {
-  const [gender, setGender] = useState<"all" | "boys" | "girls">("all");
+  const [gender, setGender] = useState<GenderOption>("boys");
   const [discovery, setDiscovery] = useState("All");
   const [category, setCategory] = useState("All");
   const [ageGroup, setAgeGroup] = useState("All");
-  const [sort, setSort] = useState<"featured" | "low" | "high">("featured");
-  const [filterOpen, setFilterOpen] = useState(false);
-  const filterRef = useRef<HTMLDivElement | null>(null);
+  const [priceSort, setPriceSort] = useState<PriceSortOption>("none");
+  const [dateSort, setDateSort] = useState<DateSortOption>("featured");
 
-  useEffect(() => {
-    const handleOutside = (event: MouseEvent) => {
-      if (
-        filterRef.current &&
-        !filterRef.current.contains(event.target as Node)
-      ) {
-        setFilterOpen(false);
-      }
-    };
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setFilterOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleOutside);
-    document.addEventListener("keydown", handleEscape);
-    return () => {
-      document.removeEventListener("mousedown", handleOutside);
-      document.removeEventListener("keydown", handleEscape);
-    };
-  }, []);
+  const filteredProducts = useMemo(
+    () =>
+      filterAndSortProducts(initialProducts, {
+        gender,
+        discovery,
+        category,
+        ageGroup,
+        priceSort,
+        dateSort,
+      }),
+    [initialProducts, gender, discovery, category, ageGroup, priceSort, dateSort],
+  );
 
-  const activeFilterCount =
-    (ageGroup !== "All" ? 1 : 0) + (sort !== "featured" ? 1 : 0);
+  const previewTransform = useCallback(
+    (previewProducts: Product[]) =>
+      filterAndSortProducts(previewProducts, {
+        gender,
+        discovery,
+        category,
+        ageGroup,
+        priceSort,
+        dateSort,
+      }),
+    [gender, discovery, category, ageGroup, priceSort, dateSort],
+  );
 
-  const jumpToProducts = () => {
-    window.requestAnimationFrame(() => {
-      document
-        .getElementById("products")
-        ?.scrollIntoView({ behavior: "smooth" });
+  const activeCategoryGroup = GENDER_CATEGORY_GROUPS[gender];
+
+  const activeFilters: ActiveFilterChip[] = [];
+  if (discovery !== "All") {
+    activeFilters.push({
+      id: "discovery",
+      label: discovery,
+      onRemove: () => setDiscovery("All"),
     });
+  }
+  if (category !== "All") {
+    activeFilters.push({
+      id: "category",
+      label: category,
+      onRemove: () => setCategory("All"),
+    });
+  }
+  if (ageGroup !== "All") {
+    activeFilters.push({
+      id: "age",
+      label: `Age: ${ageGroup}`,
+      onRemove: () => setAgeGroup("All"),
+    });
+  }
+  if (priceSort !== "none") {
+    activeFilters.push({
+      id: "price",
+      label: PRICE_SORT_LABELS[priceSort],
+      onRemove: () => setPriceSort("none"),
+    });
+  }
+  if (dateSort !== "featured") {
+    activeFilters.push({
+      id: "order",
+      label: DATE_SORT_LABELS[dateSort],
+      onRemove: () => setDateSort("featured"),
+    });
+  }
+
+  const clearAllFilters = () => {
+    setDiscovery("All");
+    setCategory("All");
+    setAgeGroup("All");
+    setPriceSort("none");
+    setDateSort("featured");
   };
-
-  const filteredProducts = useMemo(() => {
-    let result = initialProducts;
-
-    if (gender !== "all") {
-      result = result.filter((p) =>
-        p.tags.some((t) => t.toLowerCase() === gender),
-      );
-    }
-    if (discovery !== "All") {
-      const target = discovery.toLowerCase();
-      result = result.filter((p) =>
-        p.tags.some((t) => t.toLowerCase() === target),
-      );
-    }
-    if (category !== "All") {
-      const target = category.toLowerCase();
-      result = result.filter(
-        (p) =>
-          p.productType.toLowerCase() === target ||
-          p.tags.some((t) => t.toLowerCase() === target),
-      );
-    }
-    if (ageGroup !== "All") {
-      const target = ageGroup.toLowerCase();
-      result = result.filter((p) =>
-        p.tags.some((t) => t.toLowerCase() === target),
-      );
-    }
-
-    if (sort === "low") {
-      result = [...result].sort(
-        (a, b) =>
-          Number.parseFloat(a.priceRange.minVariantPrice.amount) -
-          Number.parseFloat(b.priceRange.minVariantPrice.amount),
-      );
-    } else if (sort === "high") {
-      result = [...result].sort(
-        (a, b) =>
-          Number.parseFloat(b.priceRange.minVariantPrice.amount) -
-          Number.parseFloat(a.priceRange.minVariantPrice.amount),
-      );
-    }
-
-    return result;
-  }, [initialProducts, gender, discovery, category, ageGroup, sort]);
 
   return (
     <>
@@ -165,215 +118,96 @@ export function HomeStorefrontClient({
       <section className="section-wrap" id="categories">
         <div className="section-heading">
           <h2>Shop by Category</h2>
-          <span>4 collections</span>
+          <div
+            className="gender-segmented"
+            role="group"
+            aria-label="Gender filter"
+            data-testid="category-gender-switch"
+          >
+            {GENDER_OPTIONS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={gender === item.id}
+                className={gender === item.id ? "seg-btn active" : "seg-btn"}
+                onClick={() => {
+                  setGender(item.id);
+                  setCategory("All");
+                }}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="category-grid">
-          {CATEGORIES.map((item) => (
-            <button
-              type="button"
-              className="category-card"
-              key={item.title}
-              onClick={() => {
-                setCategory(item.filter);
-                jumpToProducts();
-              }}
-            >
-              <div className="category-thumb">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={item.image} alt={item.title} loading="lazy" />
-              </div>
-              <div className="category-label">
-                <h3>{item.title}</h3>
-                <span>{item.subtitle}</span>
-              </div>
-            </button>
-          ))}
+
+        <div
+          className="category-subblock"
+          data-testid={`category-group-${activeCategoryGroup.gender}`}
+        >
+          <div className="category-subhead">
+            <h3>{activeCategoryGroup.heading}</h3>
+            <Link href={activeCategoryGroup.href} className="category-sublink">
+              {activeCategoryGroup.linkLabel} →
+            </Link>
+          </div>
+          <div className="category-grid">
+            {activeCategoryGroup.items.map((item) => (
+              <Link
+                href={`/collections/${activeCategoryGroup.gender}?category=${encodeURIComponent(item.filter)}`}
+                className="category-card"
+                key={`${activeCategoryGroup.gender}-${item.title}`}
+                style={{ textDecoration: "none" }}
+              >
+                <div className="category-thumb">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={item.image}
+                    alt={`${activeCategoryGroup.gender === "boys" ? "Boys" : "Girls"} ${item.title}`}
+                    loading="lazy"
+                  />
+                </div>
+                <div className="category-label">
+                  <h3>{item.title}</h3>
+                  <span>{item.subtitle}</span>
+                </div>
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
       <section className="section-wrap product-section" id="products">
         <div className="section-heading">
-          <h2>
-            {gender === "all"
-              ? "Boys & Girls Collection"
-              : `${gender === "boys" ? "Boys" : "Girls"} Collection`}
-          </h2>
-          <span>
-            {isConfigured ? `${filteredProducts.length} styles` : "Shopify Live"}
-          </span>
-        </div>
-
-        <div className="discovery-tabs" role="tablist" aria-label="Collections">
-          {DISCOVERY_TABS.map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              role="tab"
-              aria-selected={discovery === tab}
-              className={discovery === tab ? "disc-tab active" : "disc-tab"}
-              onClick={() => setDiscovery(tab)}
-            >
-              {tab}
-            </button>
-          ))}
+          <h2>{gender === "boys" ? "Boys Collection" : "Girls Collection"}</h2>
+          {isConfigured && <span>{filteredProducts.length} styles</span>}
         </div>
 
         <div className="product-toolbar">
           <div className="product-toolbar-top" id="ages">
-            <div
-              className="gender-segmented"
-              role="group"
-              aria-label="Gender filter"
-            >
-              {(
-                [
-                  { id: "all", label: "All" },
-                  { id: "boys", label: "Boys" },
-                  { id: "girls", label: "Girls" },
-                ] as const
-              ).map((item) => (
+            <div className="discovery-tabs" role="tablist" aria-label="Collections">
+              {DISCOVERY_TABS.map((tab) => (
                 <button
-                  key={item.id}
+                  key={tab}
                   type="button"
-                  className={gender === item.id ? "seg-btn active" : "seg-btn"}
-                  onClick={() => {
-                    setGender(item.id);
-                    setCategory("All");
-                  }}
+                  role="tab"
+                  aria-selected={discovery === tab}
+                  className={discovery === tab ? "disc-tab active" : "disc-tab"}
+                  onClick={() => setDiscovery(tab)}
                 >
-                  {item.label}
+                  {tab}
                 </button>
               ))}
             </div>
 
-            <div className="sort-dropdown" ref={filterRef}>
-              <button
-                type="button"
-                className={[
-                  "sort-trigger",
-                  filterOpen ? "open" : "",
-                  activeFilterCount > 0 ? "has-active" : "",
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
-                onClick={() => setFilterOpen((prev) => !prev)}
-                aria-haspopup="true"
-                aria-expanded={filterOpen}
-                aria-label="Filter by age and sort"
-                data-testid="filter-trigger"
-              >
-                <SlidersHorizontal size={14} />
-                <span>Filter</span>
-                {activeFilterCount > 0 && (
-                  <span className="filter-count-badge">
-                    {activeFilterCount}
-                  </span>
-                )}
-                <ChevronDown size={14} className="sort-chevron" />
-              </button>
-              <AnimatePresence>
-                {filterOpen && (
-                  <motion.div
-                    className="sort-menu filter-popover"
-                    role="region"
-                    aria-label="Filter and sort options"
-                    data-testid="filter-menu"
-                    initial={{ opacity: 0, y: -6, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -6, scale: 0.98 }}
-                    transition={{ duration: 0.15 }}
-                  >
-                    <div className="filter-popover-header">
-                      <span>Age</span>
-                      {activeFilterCount > 0 && (
-                        <button
-                          type="button"
-                          className="filter-reset-btn"
-                          onClick={() => {
-                            setAgeGroup("All");
-                            setSort("featured");
-                          }}
-                        >
-                          Reset
-                        </button>
-                      )}
-                    </div>
-                    <div
-                      className="filter-age-grid"
-                      role="group"
-                      aria-label="Age filter"
-                    >
-                      <button
-                        type="button"
-                        aria-pressed={ageGroup === "All"}
-                        className={
-                          ageGroup === "All"
-                            ? "filter-age-chip filter-age-all active"
-                            : "filter-age-chip filter-age-all"
-                        }
-                        onClick={() => setAgeGroup("All")}
-                      >
-                        All Ages
-                      </button>
-                      {AGE_GROUPS.map((group) => {
-                        const active = ageGroup === group.id;
-                        return (
-                          <button
-                            key={group.id}
-                            type="button"
-                            aria-pressed={active}
-                            className={
-                              active
-                                ? "filter-age-chip active"
-                                : "filter-age-chip"
-                            }
-                            onClick={() =>
-                              setAgeGroup(active ? "All" : group.id)
-                            }
-                          >
-                            <strong>{group.label}</strong>
-                            <small>{group.subtitle}</small>
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <div className="filter-popover-divider" />
-
-                    <div className="filter-popover-header">
-                      <span>Sort by</span>
-                    </div>
-                    <div role="group" aria-label="Sort options">
-                      {(
-                        [
-                          { value: "featured", label: "Featured" },
-                          { value: "low", label: "Price: Low to high" },
-                          { value: "high", label: "Price: High to low" },
-                        ] as const
-                      ).map((opt) => (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          aria-pressed={sort === opt.value}
-                          className={
-                            sort === opt.value
-                              ? "sort-option active"
-                              : "sort-option"
-                          }
-                          onClick={() => {
-                            setSort(opt.value);
-                            setFilterOpen(false);
-                          }}
-                        >
-                          <span>{opt.label}</span>
-                          {sort === opt.value && <CheckCircle2 size={14} />}
-                        </button>
-                      ))}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+            <FilterMenuButton
+              ageGroup={ageGroup}
+              onAgeChange={setAgeGroup}
+              priceSort={priceSort}
+              onPriceSortChange={setPriceSort}
+              dateSort={dateSort}
+              onDateSortChange={setDateSort}
+            />
           </div>
 
           <div className="filter-list">
@@ -390,21 +224,15 @@ export function HomeStorefrontClient({
           </div>
         </div>
 
-        {ageGroup !== "All" && (
-          <div className="active-filter-row">
-            <span>Age: {ageGroup}</span>
-            <button type="button" onClick={() => setAgeGroup("All")}>
-              Clear age <X size={13} />
-            </button>
-          </div>
-        )}
+        <ActiveFiltersBar filters={activeFilters} onClearAll={clearAllFilters} />
 
         <ProductGridClient
-          key={`${gender}-${discovery}-${category}-${ageGroup}-${sort}`}
+          key={`${gender}-${discovery}-${category}-${ageGroup}-${priceSort}-${dateSort}`}
           initialProducts={filteredProducts}
           initialPageInfo={initialPageInfo}
           isConfigured={isConfigured}
           sortKey="BEST_SELLING"
+          previewTransform={previewTransform}
         />
       </section>
     </>

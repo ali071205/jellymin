@@ -2,51 +2,77 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ProductGridClient } from "@/components/storefront/ProductGridClient";
+import { CollectionPageClient } from "@/components/storefront/CollectionPageClient";
 import { getCollectionByHandle } from "@/lib/shopify/catalog";
 import { isShopifyConfigured } from "@/lib/shopify/config";
+import type {
+  DateSortOption,
+  PriceSortOption,
+} from "@/lib/shopify/storefront-filters";
 import type { CollectionSortKey } from "@/lib/shopify/types";
 
 interface CollectionPageProps {
   params: Promise<{ handle: string }>;
-  searchParams: Promise<{ sort?: string }>;
+  searchParams: Promise<{ sort?: string; category?: string }>;
 }
 
 const SORT_MAP: Record<
   string,
-  { sortKey: CollectionSortKey; reverse: boolean; label: string }
+  {
+    sortKey: CollectionSortKey;
+    reverse: boolean;
+    initialPriceSort: PriceSortOption;
+    initialDateSort: DateSortOption;
+  }
 > = {
   "best-selling": {
     sortKey: "BEST_SELLING",
     reverse: false,
-    label: "Featured",
+    initialPriceSort: "none",
+    initialDateSort: "featured",
   },
-  newest: { sortKey: "CREATED", reverse: true, label: "Newest" },
+  newest: {
+    sortKey: "CREATED",
+    reverse: true,
+    initialPriceSort: "none",
+    initialDateSort: "newest",
+  },
+  oldest: {
+    sortKey: "CREATED",
+    reverse: false,
+    initialPriceSort: "none",
+    initialDateSort: "oldest",
+  },
   "price-asc": {
     sortKey: "PRICE",
     reverse: false,
-    label: "Price: Low to high",
+    initialPriceSort: "low",
+    initialDateSort: "featured",
   },
   "price-desc": {
     sortKey: "PRICE",
     reverse: true,
-    label: "Price: High to low",
+    initialPriceSort: "high",
+    initialDateSort: "featured",
   },
 };
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: CollectionPageProps): Promise<Metadata> {
   const { handle } = await params;
+  const { category } = await searchParams;
   const collection = await getCollectionByHandle({ handle, first: 1 });
-  const title =
+  const baseTitle =
     collection?.title ??
     handle.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  const title = category ? `${baseTitle} — ${category}` : baseTitle;
 
   return {
     title,
     description:
-      collection?.description || `Shop the ${title} collection at Jellymin.`,
+      collection?.description || `Shop ${title} at Jellymin.`,
     alternates: {
       canonical: `/collections/${handle}`,
     },
@@ -58,7 +84,7 @@ async function CollectionContent({
   searchParams,
 }: CollectionPageProps) {
   const { handle } = await params;
-  const { sort = "best-selling" } = await searchParams;
+  const { sort = "best-selling", category } = await searchParams;
   const configured = isShopifyConfigured();
   const sortOption = SORT_MAP[sort] ?? SORT_MAP["best-selling"]!;
 
@@ -81,31 +107,18 @@ async function CollectionContent({
 
   return (
     <main className="section-wrap product-section">
-      <Link href="/" className="text-button back-button">
-        ← Back to Shop
+      <Link
+        href="/#categories"
+        className="text-button back-button"
+        data-testid="back-to-categories"
+      >
+        ← Back to Categories
       </Link>
 
-      <div className="section-heading">
-        <h2>{displayTitle} Collection</h2>
-        <span>
-          {collection ? `${collection.products.nodes.length} styles` : "Shopify"}
-        </span>
-      </div>
-
-      <div className="filter-list" style={{ marginBottom: 18 }}>
-        {Object.entries(SORT_MAP).map(([key, item]) => (
-          <Link
-            key={key}
-            href={`/collections/${handle}?sort=${key}`}
-            className={sort === key ? "filter active" : "filter"}
-            style={{ textDecoration: "none" }}
-          >
-            {item.label}
-          </Link>
-        ))}
-      </div>
-
-      <ProductGridClient
+      <CollectionPageClient
+        collectionHandle={handle}
+        displayTitle={displayTitle}
+        categoryFilter={category}
         initialProducts={collection?.products.nodes ?? []}
         initialPageInfo={
           collection?.products.pageInfo ?? {
@@ -116,7 +129,8 @@ async function CollectionContent({
           }
         }
         isConfigured={configured}
-        collectionHandle={handle}
+        initialPriceSort={sortOption.initialPriceSort}
+        initialDateSort={sortOption.initialDateSort}
         sortKey={sortOption.sortKey}
         reverse={sortOption.reverse}
       />

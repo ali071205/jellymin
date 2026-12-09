@@ -1,10 +1,9 @@
 import type {MetadataRoute} from 'next';
 
-import {getServerEnv} from '@/lib/env';
+import {getSiteOrigin} from '@/lib/env';
 
 export default function robots(): MetadataRoute.Robots {
-  const env = getServerEnv();
-  const origin = env.SITE_ORIGIN.replace(/\/$/, '');
+  const origin = getSiteOrigin().replace(/\/$/, '');
   const isProduction =
     process.env.VERCEL_ENV === 'production' ||
     (process.env.NODE_ENV === 'production' &&

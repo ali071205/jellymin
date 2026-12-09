@@ -1,7 +1,7 @@
 import type {MetadataRoute} from 'next';
 import {cacheLife, cacheTag} from 'next/cache';
 
-import {getServerEnv} from '@/lib/env';
+import {getOptionalServerEnv, getSiteOrigin} from '@/lib/env';
 import {
   SITEMAP_COLLECTIONS_QUERY,
   SITEMAP_PRODUCTS_QUERY,
@@ -16,9 +16,8 @@ async function loadSitemapEntries(): Promise<MetadataRoute.Sitemap> {
   cacheLife('hours');
   cacheTag('sitemap');
 
-  const env = getServerEnv();
-  const origin = env.SITE_ORIGIN.replace(/\/$/, '');
-  const client = getStaticStorefrontClient();
+  const env = getOptionalServerEnv();
+  const origin = getSiteOrigin().replace(/\/$/, '');
 
   const entries: MetadataRoute.Sitemap = [
     {
@@ -31,7 +30,18 @@ async function loadSitemapEntries(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'daily',
       priority: 0.9,
     },
+    {
+      url: `${origin}/privacy-policy`,
+      changeFrequency: 'monthly',
+      priority: 0.5,
+    },
   ];
+
+  if (!env) {
+    return entries;
+  }
+
+  const client = getStaticStorefrontClient();
 
   // Cursor-paginated collections
   let collectionAfter: string | undefined;

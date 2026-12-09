@@ -3,7 +3,7 @@ import {revalidateTag} from 'next/cache';
 import {NextResponse} from 'next/server';
 import {z} from 'zod';
 
-import {getServerEnv} from '@/lib/env';
+import {getOptionalServerEnv} from '@/lib/env';
 
 const webhookPayloadSchema = z
   .object({
@@ -33,8 +33,9 @@ function verifyShopifyHmac(rawBody: string, hmacHeader: string | null, secret: s
  * without triggering full-site rebuilds.
  */
 export async function POST(request: Request) {
-  const env = getServerEnv();
-  if (!env.SHOPIFY_WEBHOOK_SECRET) {
+  const env = getOptionalServerEnv();
+  const webhookSecret = env?.SHOPIFY_WEBHOOK_SECRET ?? process.env.SHOPIFY_WEBHOOK_SECRET;
+  if (!webhookSecret) {
     return NextResponse.json(
       {ok: false, error: 'Webhook verification secret is not configured.'},
       {status: 503},
@@ -45,7 +46,7 @@ export async function POST(request: Request) {
   const hmacHeader = request.headers.get('x-shopify-hmac-sha256');
   const topic = request.headers.get('x-shopify-topic') ?? '';
 
-  if (!verifyShopifyHmac(rawBody, hmacHeader, env.SHOPIFY_WEBHOOK_SECRET)) {
+  if (!verifyShopifyHmac(rawBody, hmacHeader, webhookSecret)) {
     return NextResponse.json({ok: false, error: 'Invalid webhook signature.'}, {status: 401});
   }
 

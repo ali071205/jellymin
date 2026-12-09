@@ -55,8 +55,6 @@ export function Navbar() {
         >
           Girls
         </Link>
-        <Link href="/#ages">By Age</Link>
-        <Link href="/#categories">Categories</Link>
       </nav>
 
       <div className="nav-actions">

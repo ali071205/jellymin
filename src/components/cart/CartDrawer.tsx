@@ -69,15 +69,23 @@ export function CartDrawer() {
               </button>
             </div>
 
-            {!isConfigured ? (
+            {!isConfigured && lines.length === 0 ? (
               <div className="drawer-empty">
                 <ShoppingBag size={35} />
                 <h3>Shopify Cart Ready</h3>
                 <p>
                   Connect your Shopify Storefront API credentials in{" "}
                   <code>.env.local</code> to enable live bag &amp; Shopify
-                  Checkout.
+                  Checkout, or preview items from the catalog.
                 </p>
+                <Link
+                  href="/checkout-review"
+                  onClick={closeCart}
+                  className="text-button"
+                  style={{ marginTop: 12, display: "inline-flex" }}
+                >
+                  Review Checkout &amp; Policies <ArrowRight size={14} />
+                </Link>
               </div>
             ) : lines.length === 0 ? (
               <div className="drawer-empty">
@@ -233,25 +241,26 @@ export function CartDrawer() {
                         : "—"}
                     </strong>
                   </div>
-                  {checkoutUrl ? (
-                    <a
-                      href={checkoutUrl}
-                      className="primary-button"
-                      style={{ textDecoration: "none" }}
-                    >
-                      Proceed to Checkout <ArrowRight size={15} />
-                    </a>
-                  ) : (
+                  <Link
+                    href="/checkout-review"
+                    onClick={closeCart}
+                    className="primary-button"
+                    style={{ textDecoration: "none", width: "100%" }}
+                    data-testid="review-checkout-link"
+                  >
+                    Review &amp; Checkout <ArrowRight size={15} />
+                  </Link>
+                  {!checkoutUrl && (
                     <p
                       style={{
-                        fontSize: "0.8rem",
+                        fontSize: "0.78rem",
                         textAlign: "center",
                         opacity: 0.75,
                         marginTop: 8,
                       }}
                     >
-                      Mock preview bag — live checkout activates once Shopify
-                      products are synced.
+                      Preview bag — live payment redirects to Shopify Checkout
+                      once live products &amp; credentials are active.
                     </p>
                   )}
                 </div>

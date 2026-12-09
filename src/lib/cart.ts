@@ -2,7 +2,7 @@
 
 import {createCartComponents} from '@shopify/hydrogen/react';
 
-import type {cartHandlers} from '@/lib/handlers';
+import type {CartHandlers} from '@/lib/handlers';
 
 /**
  * Typed client-side Hydrogen cart bindings backed by `/api/cart`.
@@ -15,7 +15,7 @@ export const {
   useSuspenseCart,
   useCartActions,
   useCartForm,
-} = createCartComponents<typeof cartHandlers>();
+} = createCartComponents<CartHandlers>();
 
-export type CartInitialData = Awaited<ReturnType<typeof cartHandlers.get>>['data'];
+export type CartInitialData = Awaited<ReturnType<CartHandlers['get']>>['data'];
 export type CartData = NonNullable<CartInitialData['cart']>;

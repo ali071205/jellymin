@@ -21,16 +21,12 @@ const envSchema = z.object({
   SHOPIFY_WEBHOOK_SECRET: z.string().optional(),
 });
 
-let cachedEnv: z.infer<typeof envSchema> | null = null;
+export type ServerEnv = z.infer<typeof envSchema>;
 
-/**
- * Validated server-side environment configuration.
- * Throws immediately if required Shopify or session variables are missing.
- */
-export function getServerEnv(): z.infer<typeof envSchema> {
-  if (cachedEnv) return cachedEnv;
+let cachedEnv: ServerEnv | null = null;
 
-  const parsed = envSchema.safeParse({
+function parseServerEnv() {
+  return envSchema.safeParse({
     NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN: process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN,
     SHOPIFY_STOREFRONT_API_VERSION: process.env.SHOPIFY_STOREFRONT_API_VERSION || '2026-10',
     NEXT_PUBLIC_SHOPIFY_STOREFRONT_ACCESS_TOKEN:
@@ -44,6 +40,41 @@ export function getServerEnv(): z.infer<typeof envSchema> {
     SITE_ORIGIN: process.env.SITE_ORIGIN || 'http://localhost:3000',
     SHOPIFY_WEBHOOK_SECRET: process.env.SHOPIFY_WEBHOOK_SECRET || undefined,
   });
+}
+
+/**
+ * Returns validated server-side environment configuration when all required
+ * Shopify and session variables are set, or null in unconfigured preview mode.
+ */
+export function getOptionalServerEnv(): ServerEnv | null {
+  if (cachedEnv) return cachedEnv;
+
+  const parsed = parseServerEnv();
+  if (!parsed.success) return null;
+
+  cachedEnv = parsed.data;
+  return cachedEnv;
+}
+
+/**
+ * Returns the configured site origin with a localhost fallback.
+ */
+export function getSiteOrigin(): string {
+  return (
+    process.env.SITE_ORIGIN?.trim() ||
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+    'http://localhost:3000'
+  );
+}
+
+/**
+ * Validated server-side environment configuration.
+ * Throws immediately if required Shopify or session variables are missing.
+ */
+export function getServerEnv(): ServerEnv {
+  if (cachedEnv) return cachedEnv;
+
+  const parsed = parseServerEnv();
 
   if (!parsed.success) {
     const details = parsed.error.issues

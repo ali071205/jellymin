@@ -5,9 +5,9 @@ import {redirect} from 'next/navigation';
 
 import {
   createRequestCustomerAccountClient,
-  customerSession,
+  getCustomerSession,
 } from '@/lib/customer-account';
-import {getServerEnv} from '@/lib/env';
+import {getOptionalServerEnv, getServerEnv} from '@/lib/env';
 import {i18n} from '@/lib/i18n';
 import {getReadonlyCustomerSessionManager} from '@/lib/session';
 
@@ -106,8 +106,9 @@ async function getServerAccountContext(pathname = '/account') {
  * Read-only check for signed-in status (safe in layouts/headers without refreshing tokens).
  */
 export async function isCustomerLoggedIn(): Promise<boolean> {
+  if (!getOptionalServerEnv()) return false;
   const {requestContext, sessionManager} = await getServerAccountContext('/');
-  return customerSession.isLoggedIn(sessionManager, requestContext);
+  return getCustomerSession().isLoggedIn(sessionManager, requestContext);
 }
 
 /**
@@ -118,7 +119,9 @@ async function resolveAccessToken(options: {
   returnTo: string;
   refreshAttempted: boolean;
 }): Promise<string | null> {
+  if (!getOptionalServerEnv()) return null;
   const {requestContext, sessionManager} = await getServerAccountContext(options.returnTo);
+  const customerSession = getCustomerSession();
   const accessToken = await customerSession.getAccessToken(sessionManager, requestContext);
   if (accessToken) return accessToken;
 
