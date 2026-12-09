@@ -160,6 +160,123 @@ function writeWishlist(next: Product[]) {
   }
 }
 
+function useMockCartLines(onLineAdded: () => void) {
+  const [mockLines, setMockLines] = useState<CartLineItem[]>([]);
+
+  const addMockLines = useCallback(
+    (lines: Array<{merchandiseId: string; quantity?: number}>) => {
+      setMockLines((prev) => {
+        const next = [...prev];
+        for (const input of lines) {
+          const qty = input.quantity ?? 1;
+          const existingIdx = next.findIndex(
+            (item) => item.merchandise?.id === input.merchandiseId,
+          );
+          if (existingIdx >= 0) {
+            const current = next[existingIdx]!;
+            const newQty = (current.quantity ?? 1) + qty;
+            const updated = buildMockCartLine(input.merchandiseId, newQty);
+            if (updated) next[existingIdx] = updated;
+          } else {
+            const created = buildMockCartLine(input.merchandiseId, qty);
+            if (created) next.push(created);
+          }
+        }
+        return next;
+      });
+      onLineAdded();
+    },
+    [onLineAdded],
+  );
+
+  const updateMockLines = useCallback((lines: Array<{id: string; quantity: number}>) => {
+    setMockLines((prev) =>
+      prev
+        .map((item) => {
+          const match = lines.find((u) => u.id === item.id);
+          if (!match) return item;
+          if (match.quantity <= 0) return null;
+          return buildMockCartLine(item.merchandise?.id ?? '', match.quantity);
+        })
+        .filter((item): item is CartLineItem => Boolean(item)),
+    );
+  }, []);
+
+  const removeMockLines = useCallback((lineIds: string[]) => {
+    const removeSet = new Set(lineIds);
+    setMockLines((prev) => prev.filter((item) => !removeSet.has(item.id ?? '')));
+  }, []);
+
+  const mockTotalQuantity = useMemo(
+    () => mockLines.reduce((sum, item) => sum + (item.quantity ?? 1), 0),
+    [mockLines],
+  );
+
+  const mockSubtotalAmount = useMemo(
+    () => ({
+      amount: String(
+        mockLines.reduce(
+          (sum, item) => sum + Number.parseFloat(item.cost?.totalAmount?.amount ?? '0'),
+          0,
+        ),
+      ),
+      currencyCode: mockLines[0]?.cost?.totalAmount?.currencyCode ?? 'INR',
+    }),
+    [mockLines],
+  );
+
+  return {
+    mockLines,
+    mockTotalQuantity,
+    mockSubtotalAmount,
+    addMockLines,
+    updateMockLines,
+    removeMockLines,
+  };
+}
+
+function PreviewCartBridge({
+  children,
+  onLineAdded,
+}: {
+  children: ReactNode;
+  onLineAdded: () => void;
+}) {
+  const {
+    mockLines,
+    mockTotalQuantity,
+    mockSubtotalAmount,
+    addMockLines,
+    updateMockLines,
+    removeMockLines,
+  } = useMockCartLines(onLineAdded);
+
+  const value = useMemo<StorefrontCartState>(
+    () => ({
+      isConfigured: false,
+      status: 'idle',
+      totalQuantity: mockTotalQuantity,
+      checkoutUrl: undefined,
+      subtotalAmount: mockSubtotalAmount,
+      lines: mockLines,
+      linesAdd: addMockLines,
+      linesUpdate: updateMockLines,
+      linesRemove: removeMockLines,
+      error: undefined,
+    }),
+    [
+      addMockLines,
+      mockLines,
+      mockSubtotalAmount,
+      mockTotalQuantity,
+      removeMockLines,
+      updateMockLines,
+    ],
+  );
+
+  return <StorefrontCartContext.Provider value={value}>{children}</StorefrontCartContext.Provider>;
+}
+
 function HydrogenCartBridge({
   children,
   onLineAdded,
@@ -171,7 +288,14 @@ function HydrogenCartBridge({
   const pending = useCart((state) => state.pending);
   const errors = useCart((state) => state.errors);
   const {refresh} = useCartActions();
-  const [mockLines, setMockLines] = useState<CartLineItem[]>([]);
+  const {
+    mockLines,
+    mockTotalQuantity,
+    mockSubtotalAmount,
+    addMockLines,
+    updateMockLines,
+    removeMockLines,
+  } = useMockCartLines(onLineAdded);
   const [mutating, setMutating] = useState(false);
   const [mutationError, setMutationError] = useState<unknown>(undefined);
 
@@ -208,26 +332,7 @@ function HydrogenCartBridge({
   const linesAdd = useCallback(
     (lines: Array<{merchandiseId: string; quantity?: number}>) => {
       if (lines.every((line) => line.merchandiseId.startsWith('preview-'))) {
-        setMockLines((prev) => {
-          const next = [...prev];
-          for (const input of lines) {
-            const qty = input.quantity ?? 1;
-            const existingIdx = next.findIndex(
-              (item) => item.merchandise?.id === input.merchandiseId,
-            );
-            if (existingIdx >= 0) {
-              const current = next[existingIdx]!;
-              const newQty = (current.quantity ?? 1) + qty;
-              const updated = buildMockCartLine(input.merchandiseId, newQty);
-              if (updated) next[existingIdx] = updated;
-            } else {
-              const created = buildMockCartLine(input.merchandiseId, qty);
-              if (created) next.push(created);
-            }
-          }
-          return next;
-        });
-        onLineAdded();
+        addMockLines(lines);
         return;
       }
       void postCartIntent(
@@ -241,39 +346,29 @@ function HydrogenCartBridge({
         true,
       );
     },
-    [onLineAdded, postCartIntent],
+    [addMockLines, postCartIntent],
   );
 
   const linesUpdate = useCallback(
     (lines: Array<{id: string; quantity: number}>) => {
       if (lines.every((line) => line.id.startsWith('mock-line-'))) {
-        setMockLines((prev) =>
-          prev
-            .map((item) => {
-              const match = lines.find((u) => u.id === item.id);
-              if (!match) return item;
-              if (match.quantity <= 0) return null;
-              return buildMockCartLine(item.merchandise?.id ?? '', match.quantity);
-            })
-            .filter((item): item is CartLineItem => Boolean(item)),
-        );
+        updateMockLines(lines);
         return;
       }
       void postCartIntent({intent: 'update', lines});
     },
-    [postCartIntent],
+    [postCartIntent, updateMockLines],
   );
 
   const linesRemove = useCallback(
     (lineIds: string[]) => {
       if (lineIds.every((id) => id.startsWith('mock-line-'))) {
-        const removeSet = new Set(lineIds);
-        setMockLines((prev) => prev.filter((item) => !removeSet.has(item.id ?? '')));
+        removeMockLines(lineIds);
         return;
       }
       void postCartIntent({intent: 'remove', lineIds});
     },
-    [postCartIntent],
+    [postCartIntent, removeMockLines],
   );
 
   const isBusy = mutating || pending.lines.size > 0 || Boolean(pending.cost);
@@ -284,20 +379,8 @@ function HydrogenCartBridge({
 
   const value = useMemo<StorefrontCartState>(() => {
     const activeLines = usingMockLines ? mockLines : data.lines.nodes;
-    const activeTotalQuantity = usingMockLines
-      ? mockLines.reduce((sum, item) => sum + (item.quantity ?? 1), 0)
-      : (data.totalQuantity ?? 0);
-    const activeSubtotal = usingMockLines
-      ? {
-          amount: String(
-            mockLines.reduce(
-              (sum, item) => sum + Number.parseFloat(item.cost?.totalAmount?.amount ?? '0'),
-              0,
-            ),
-          ),
-          currencyCode: mockLines[0]?.cost?.totalAmount?.currencyCode ?? 'INR',
-        }
-      : data.cost?.subtotalAmount;
+    const activeTotalQuantity = usingMockLines ? mockTotalQuantity : (data.totalQuantity ?? 0);
+    const activeSubtotal = usingMockLines ? mockSubtotalAmount : data.cost?.subtotalAmount;
 
     return {
       isConfigured: true,
@@ -319,6 +402,8 @@ function HydrogenCartBridge({
     linesRemove,
     linesUpdate,
     mockLines,
+    mockSubtotalAmount,
+    mockTotalQuantity,
     usingMockLines,
   ]);
 
@@ -389,9 +474,7 @@ export function ShopifyProviders({
       </HydrogenCartBridge>
     </CartProvider>
   ) : (
-    <StorefrontCartContext.Provider value={EMPTY_CART_STATE}>
-      {children}
-    </StorefrontCartContext.Provider>
+    <PreviewCartBridge onLineAdded={() => setIsCartOpen(true)}>{children}</PreviewCartBridge>
   );
 
   return (

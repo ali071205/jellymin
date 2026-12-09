@@ -24,6 +24,7 @@ interface ProductGridClientProps {
   sortKey?: ProductSortKey | CollectionSortKey;
   reverse?: boolean;
   filters?: Array<Record<string, unknown>>;
+  previewTransform?: (products: Product[]) => Product[];
 }
 
 export function ProductGridClient({
@@ -35,6 +36,7 @@ export function ProductGridClient({
   sortKey = "BEST_SELLING",
   reverse = false,
   filters,
+  previewTransform,
 }: ProductGridClientProps) {
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [pageInfo, setPageInfo] = useState<PageInfo>(initialPageInfo);
@@ -94,7 +96,11 @@ export function ProductGridClient({
   }
 
   const displayedProducts =
-    !isConfigured && showPreview ? PREVIEW_PRODUCTS : products;
+    !isConfigured && showPreview
+      ? previewTransform
+        ? previewTransform(PREVIEW_PRODUCTS)
+        : PREVIEW_PRODUCTS
+      : products;
 
   if (displayedProducts.length === 0) {
     return (

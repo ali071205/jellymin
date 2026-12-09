@@ -1,4 +1,4 @@
-import {cartHandlers} from '@/lib/handlers';
+import {getCartHandlers} from '@/lib/handlers';
 import {getReadonlyCustomerSessionManager} from '@/lib/session';
 import {getStorefrontClient} from '@/lib/storefront';
 
@@ -12,7 +12,7 @@ export async function getServerCart() {
     getReadonlyCustomerSessionManager(),
   ]);
 
-  const result = await cartHandlers.get({
+  const result = await getCartHandlers().get({
     storefrontClient,
     sessionManager,
     requestContext: storefrontClient.requestContext,

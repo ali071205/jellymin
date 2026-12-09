@@ -22,7 +22,9 @@ export function Footer() {
             <Link href="/collections/boys">Boys Collection</Link>
             <Link href="/collections/girls">Girls Collection</Link>
             <Link href="/search">New Arrivals</Link>
-            <Link href="/#ages">Shop by Age</Link>
+            <Link href="/#ages">Filter by Age</Link>
+            <Link href="/account">Account &amp; Order Status</Link>
+            <Link href="/checkout-review">Bag &amp; Checkout</Link>
           </div>
         </details>
 
@@ -31,7 +33,9 @@ export function Footer() {
             Policies &amp; Care <ChevronDown size={15} />
           </summary>
           <div className="footer-links">
-            <p>7-Day Easy Returns &amp; Exchanges</p>
+            <Link href="/privacy-policy">
+              Privacy Policy
+            </Link>
             <p>Free Shipping on orders above ₹999</p>
             <p>100% Comfy Skin-Safe Fabrics</p>
           </div>
@@ -43,7 +47,6 @@ export function Footer() {
           </summary>
           <div className="footer-links">
             <p>Email: hello@jellymin.in</p>
-            <p>Support: Mon–Sat, 10 AM – 7 PM</p>
             <p>Instagram · Pinterest · YouTube</p>
           </div>
         </details>

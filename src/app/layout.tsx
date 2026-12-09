@@ -11,7 +11,7 @@ import {Navbar} from '@/components/layout/Navbar';
 import {ShopifyProviders} from '@/components/providers/ShopifyProviders';
 import {ShopifyScriptsWithNavigation} from '@/components/providers/ShopifyScriptsWithNavigation';
 import {getServerCart} from '@/lib/cart-server';
-import {getServerEnv} from '@/lib/env';
+import {getOptionalServerEnv} from '@/lib/env';
 import {shopifyConfig} from '@/lib/shopify/config';
 
 import './globals.css';
@@ -63,7 +63,7 @@ export const viewport: Viewport = {
 async function AppShell({children}: {children: React.ReactNode}) {
   await connection();
   // Pass unresolved promise so the static shell streams immediately.
-  const cartData = getServerCart();
+  const cartData = getOptionalServerEnv() ? getServerCart() : undefined;
 
   return (
     <ShopifyProviders initialCartData={cartData}>
@@ -84,17 +84,19 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const env = getServerEnv();
-  const shop = {
-    shopId: env.SHOPIFY_SHOP_ID,
-    storefrontId: env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_ID,
-    myshopifyDomain: env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN,
-  };
+  const env = getOptionalServerEnv();
+  const shop = env
+    ? {
+        shopId: env.SHOPIFY_SHOP_ID,
+        storefrontId: env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_ID,
+        myshopifyDomain: env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN,
+      }
+    : null;
 
   return (
     <html lang="en" className={`${fredoka.variable} ${nunito.variable}`}>
       <head>
-        <ShopifyScriptsWithNavigation shop={shop} />
+        {shop ? <ShopifyScriptsWithNavigation shop={shop} /> : null}
       </head>
       <body>
         <Suspense fallback={null}>

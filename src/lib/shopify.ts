@@ -1,7 +1,11 @@
 import {handleShopifyRoutes, type StorefrontClient} from '@shopify/hydrogen';
 import type {WritableCustomerSessionManager} from '@shopify/hydrogen/customer-account';
 
-import {cartHandlers, customerAccountHandlers, predictiveSearchHandlers} from './handlers';
+import {
+  getCartHandlers,
+  getCustomerAccountHandlers,
+  predictiveSearchHandlers,
+} from './handlers';
 import {routeTemplates} from './route-templates';
 import {createCustomerSessionManager} from './session';
 import {createRequestStorefrontClient} from './storefront';
@@ -58,7 +62,7 @@ export async function handleRequest(
     storefrontClient,
     routeTemplates,
     rateLimitHandling: 'response',
-    handlers: [cartHandlers, predictiveSearchHandlers, customerAccountHandlers],
+    handlers: [getCartHandlers(), predictiveSearchHandlers, getCustomerAccountHandlers()],
   });
   if (shopifyResponse) {
     return shopifyResponse;

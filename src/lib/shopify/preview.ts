@@ -448,7 +448,7 @@ export const PREVIEW_PRODUCTS: Product[] = [
     descriptionHtml:
       '<p>Breathable cotton twill cap with soft sweatband and adjustable strap.</p>',
     availableForSale: true,
-    tags: ['boys', 'girls', 'Trending', '5-7 Yrs', '11-14 Yrs'],
+    tags: ['girls', 'Trending', '5-7 Yrs', '11-14 Yrs'],
     featuredImage: {
       url: img('WhatsApp Image 2026-11-21 at 3.55.34 PM (2).jpeg'),
       altText: 'Sunshine Kids Cap',

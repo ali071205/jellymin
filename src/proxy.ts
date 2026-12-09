@@ -1,8 +1,13 @@
 import {NextResponse, type NextRequest} from 'next/server';
 
+import {getOptionalServerEnv} from '@/lib/env';
 import {handleRequest} from '@/lib/shopify';
 
 export async function proxy(request: NextRequest) {
+  if (!getOptionalServerEnv()) {
+    return NextResponse.next();
+  }
+
   return handleRequest(request, async (_request, storefrontClient) => {
     // Mark rendered pages personalized so CDN/shared caches never cache buyer cart state.
     storefrontClient.requestContext.markResponseAsPersonalized('cart');
